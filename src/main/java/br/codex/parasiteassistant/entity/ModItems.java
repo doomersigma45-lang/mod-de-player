@@ -1,0 +1,14 @@
+package br.codex.parasiteassistant.entity;
+
+import br.codex.parasiteassistant.ParasiteAssistant;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModItems {
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ParasiteAssistant.MODID);
+    public static final RegistryObject<Item> ADAM_SANDLER_PHOTO = ITEMS.register(
+            "adam_sandler_photo", () -> new AdamSandlerPhotoItem(new Item.Properties().stacksTo(16)));
+    private ModItems() { }
+}

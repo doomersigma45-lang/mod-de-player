@@ -1,0 +1,18 @@
+package br.codex.parasiteassistant;
+
+import br.codex.parasiteassistant.entity.ModEntities;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+
+@Mod(ParasiteAssistant.MODID)
+public class ParasiteAssistant {
+    public static final String MODID = "parasiteassistant";
+
+    public ParasiteAssistant() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModEntities.ENTITY_TYPES.register(bus);
+        br.codex.parasiteassistant.entity.ModItems.ITEMS.register(bus);
+    }
+}
+
