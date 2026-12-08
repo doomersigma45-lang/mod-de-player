@@ -1,6 +1,6 @@
 # Parasite Assistant: Terror
 
-Projeto-base para Forge 1.20.1 / 47.2.0, em Java 17. Requer Netherite Supremo 1.85.0. O ParasitePlayer assistente usa a textura do mob original.
+Projeto-base para Forge 1.20.1 / 47.2.0, em Java 17. Não requer o mod Netherite Supremo. A textura do ParasitePlayer está incluída no projeto.
 
 ## Recursos
 
@@ -21,6 +21,6 @@ Projeto-base para Forge 1.20.1 / 47.2.0, em Java 17. Requer Netherite Supremo 1.
 
 Para testar, execute `gradlew.bat runClient`. No mundo, invoque o mob com `/summon parasiteassistant:parasite_player`.
 
-## Compatibilidade com o mob original
+## Independente do mod original
 
-Esta base cria uma entidade assistente própria, usa a textura original e declara Netherite Supremo como dependência. As rotinas internas do `ParasitePlayer` original não são chamadas. Ataques e habilidades exatos do original ainda precisam ser portados para o modo terror.
+A textura do ParasitePlayer e todos os recursos usados são incluídos no próprio JAR. Não há dependência de código nem de assets do Netherite Supremo. Esta base cria uma entidade assistente própria; os ataques e habilidades exatos do mob original ainda não foram portados para o modo terror.

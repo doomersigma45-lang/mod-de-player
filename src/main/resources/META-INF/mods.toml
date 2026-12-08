@@ -9,7 +9,6 @@ displayName="Parasite Assistant: Terror"
 authors="Codex"
 description='''
 Um ParasitePlayer assistente com sistema de humor. A baixa confiança ativa o modo terror.
-Requer Netherite Supremo 1.85.0 para usar o mob e a textura originais.
 '''
 
 [[dependencies.parasiteassistant]]
@@ -26,9 +25,3 @@ versionRange="[1.20.1,1.21)"
 ordering="NONE"
 side="BOTH"
 
-[[dependencies.parasiteassistant]]
-modId="netheritesupremo"
-mandatory=true
-versionRange="[1.85.0,)"
-ordering="AFTER"
-side="BOTH"
