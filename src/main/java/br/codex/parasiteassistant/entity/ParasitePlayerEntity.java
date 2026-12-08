@@ -37,14 +37,17 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import javax.annotation.Nullable;
 import java.util.UUID;
 
 public class ParasitePlayerEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
-    private static final int TERROR_THRESHOLD = 15;
+    private static final int TERROR_THRESHOLD = -30;
     private int giftCooldown;
     private int pickupCooldown;
+    private int terrorExplosionCooldown;
     private final NonNullList<ItemStack> stash = NonNullList.withSize(9, ItemStack.EMPTY);
 
     public ParasitePlayerEntity(EntityType<? extends TamableAnimal> type, Level level) {
@@ -71,7 +74,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
                 target -> !isTerrorMode() && getOwner() != null && target.distanceToSqr(getOwner()) < 144.0D));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                target -> isTerrorMode() && target != getOwner()));
+                target -> isTerrorMode()));
     }
 
     @Override public void tick() {
@@ -80,6 +83,13 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (giftCooldown > 0) giftCooldown--;
             if (pickupCooldown > 0) pickupCooldown--;
             if (!isTerrorMode() && getOwner() != null && pickupCooldown == 0) collectNearbyDrops();
+            if (isTerrorMode() && terrorExplosionCooldown > 0) terrorExplosionCooldown--;
+            if (isTerrorMode() && terrorExplosionCooldown == 0 && getOwner() instanceof ServerPlayer owner
+                    && distanceToSqr(owner) < 576.0D) {
+                level().explode(this, owner.getX() + 2.0D, owner.getY(), owner.getZ(), 2.5F, Level.ExplosionInteraction.BLOCK);
+                terrorExplosionCooldown = 600;
+                owner.sendSystemMessage(Component.literal("parasite_player está destruindo blocos por perto!"));
+            }
         }
         if (!level().isClientSide && isTerrorMode() && tickCount % 100 == 0) {
             level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT,
@@ -89,9 +99,76 @@ public class ParasitePlayerEntity extends TamableAnimal {
 
     public int getMood() { return entityData.get(MOOD); }
     public boolean isTerrorMode() { return getMood() <= TERROR_THRESHOLD; }
+    public void setMoodFromSave(int mood) { entityData.set(MOOD, Math.max(-100, Math.min(100, mood))); }
     public void changeMood(int amount) {
         if (level().isClientSide) return;
-        entityData.set(MOOD, Math.max(0, Math.min(100, getMood() + amount)));
+        boolean wasTerror = isTerrorMode();
+        setMoodFromSave(getMood() + amount);
+        if (getOwner() instanceof ServerPlayer owner) {
+            owner.getPersistentData().putInt("parasiteassistant_mood", getMood());
+            if (!wasTerror && isTerrorMode()) {
+                terrorExplosionCooldown = 80;
+                setTarget(owner);
+                owner.sendSystemMessage(Component.literal("parasite_player perdeu a confiança e entrou no modo terror!"));
+            }
+        }
+    }
+
+    public void sayToOwner(String line) {
+        if (getOwner() instanceof Player owner) owner.sendSystemMessage(Component.literal("<parasite_player> " + line));
+    }
+
+    public void buildHouseForOwner() {
+        if (!(getOwner() instanceof ServerPlayer owner)) return;
+        ServerLevel serverLevel = owner.serverLevel();
+        BlockPos site = findHouseSite(serverLevel, owner.blockPosition().offset(6, 0, 0));
+        if (site == null) {
+            sayToOwner("Preciso de um espaço plano e livre para construir.");
+            return;
+        }
+
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            serverLevel.setBlock(site.offset(x, 0, z), Blocks.OAK_PLANKS.defaultBlockState(), 3);
+        }
+        for (int y = 1; y <= 3; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            boolean edge = Math.abs(x) == 2 || Math.abs(z) == 2;
+            if (!edge) continue;
+            if (y < 3 && z == 2 && x == 0) continue;
+            boolean window = y == 2 && ((Math.abs(x) == 2 && z == 0) || (Math.abs(z) == 2 && x == 1));
+            serverLevel.setBlock(site.offset(x, y, z),
+                    (window ? Blocks.GLASS : Blocks.OAK_PLANKS).defaultBlockState(), 3);
+        }
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            serverLevel.setBlock(site.offset(x, 4, z), Blocks.OAK_PLANKS.defaultBlockState(), 3);
+        }
+        sayToOwner("Pronto! Construí uma casinha de madeira por aqui.");
+    }
+
+    private static BlockPos findHouseSite(ServerLevel level, BlockPos center) {
+        for (int radius = 0; radius <= 16; radius += 2) {
+            for (int dx = -radius; dx <= radius; dx += 2) for (int dz = -radius; dz <= radius; dz += 2) {
+                int x = center.getX() + dx;
+                int z = center.getZ() + dz;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (Math.abs(y - center.getY()) > 4) continue;
+                BlockPos base = new BlockPos(x, y, z);
+                boolean clear = true;
+                for (int ox = -2; ox <= 2 && clear; ox++) for (int oz = -2; oz <= 2 && clear; oz++) {
+                    if (!level.getBlockState(base.offset(ox, -1, oz)).isFaceSturdy(level, base.offset(ox, -1, oz), net.minecraft.core.Direction.UP)) {
+                        clear = false;
+                        break;
+                    }
+                    for (int oy = 0; oy <= 4; oy++) {
+                        if (!level.getBlockState(base.offset(ox, oy, oz)).canBeReplaced()) {
+                            clear = false;
+                            break;
+                        }
+                    }
+                }
+                if (clear) return base;
+            }
+        }
+        return null;
     }
 
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -158,12 +235,13 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.contains("Mood")) entityData.set(MOOD, Math.max(0, Math.min(100, tag.getInt("Mood"))));
+        if (tag.contains("Mood")) setMoodFromSave(tag.getInt("Mood"));
         giftCooldown = tag.getInt("GiftCooldown"); ContainerHelper.loadAllItems(tag, stash);
     }
 
     @Override public boolean canAttack(LivingEntity target) {
-        if (!isTerrorMode() && !(target instanceof Monster)) return false;
+        if (target instanceof Player && !isTerrorMode()) return false;
+        if (!isTerrorMode() && !(target instanceof Mob)) return false;
         if (!isTerrorMode() && target == getOwner()) return false;
         return super.canAttack(target);
     }
@@ -178,7 +256,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
         @Override public boolean canUse() {
             if (!assistant.isTame() || assistant.isTerrorMode() || assistant.getOwner() == null) return false;
             LivingEntity recent = assistant.getOwner().getLastHurtByMob();
-            if (recent == null || recent == assistant.getOwner() || recent instanceof Player) return false;
+            if (recent == null || recent == assistant.getOwner() || recent instanceof Player || !(recent instanceof Mob)) return false;
             if (assistant.getOwner().getLastHurtByMobTimestamp() == timestamp) return false;
             attacker = recent; return true;
         }

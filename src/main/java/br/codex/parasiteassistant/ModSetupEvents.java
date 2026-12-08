@@ -8,8 +8,15 @@ import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import br.codex.parasiteassistant.entity.ModItems;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.ServerChatEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import java.util.Locale;
 
 @Mod.EventBusSubscriber(modid = ParasiteAssistant.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 class ModSetupEvents {
@@ -26,6 +33,82 @@ class ModSetupEvents {
 
 @Mod.EventBusSubscriber(modid = ParasiteAssistant.MODID)
 class GameplayEvents {
+    private static final String ASSISTANT_ACTIVE = "parasiteassistant_active";
+    private static final String ASSISTANT_MOOD = "parasiteassistant_mood";
+    private static final String ASSISTANT_RESPAWN_AT = "parasiteassistant_respawn_at";
+
+    @SubscribeEvent static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) ensureAssistant(player);
+    }
+
+    @SubscribeEvent static void playerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) ensureAssistant(player);
+    }
+
+    @SubscribeEvent static void playerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
+        if (!player.getPersistentData().getBoolean(ASSISTANT_ACTIVE)
+                && player.serverLevel().getGameTime() >= player.getPersistentData().getLong(ASSISTANT_RESPAWN_AT)) {
+            ensureAssistant(player);
+        }
+    }
+
+    private static void ensureAssistant(ServerPlayer player) {
+        if (player.getPersistentData().getBoolean(ASSISTANT_ACTIVE)) return;
+        ParasitePlayerEntity assistant = ModEntities.PARASITE_PLAYER.get().create(player.serverLevel());
+        if (assistant == null) return;
+        assistant.tame(player);
+        assistant.setOwnerUUID(player.getUUID());
+        assistant.setMoodFromSave(player.getPersistentData().contains(ASSISTANT_MOOD)
+                ? player.getPersistentData().getInt(ASSISTANT_MOOD) : 70);
+        assistant.setPos(player.getX() + 1.0D, player.getY(), player.getZ() + 1.0D);
+        assistant.setPersistenceRequired();
+        if (player.serverLevel().addFreshEntity(assistant)) {
+            player.getPersistentData().putBoolean(ASSISTANT_ACTIVE, true);
+            player.getPersistentData().putLong(ASSISTANT_RESPAWN_AT, 0L);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("parasite_player apareceu para acompanhar você."));
+        }
+    }
+
+    @SubscribeEvent static void assistantDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ParasitePlayerEntity assistant)
+                || !(assistant.getOwner() instanceof ServerPlayer owner)) return;
+        if (event.getSource().getEntity() instanceof Player) {
+            assistant.changeMood(-35);
+            owner.sendSystemMessage(net.minecraft.network.chat.Component.literal("parasite_player lembra que você o derrotou. Humor: " + assistant.getMood()));
+        }
+        owner.getPersistentData().putInt(ASSISTANT_MOOD, assistant.getMood());
+        owner.getPersistentData().putBoolean(ASSISTANT_ACTIVE, false);
+        owner.getPersistentData().putLong(ASSISTANT_RESPAWN_AT, owner.serverLevel().getGameTime() + 100L);
+    }
+
+    @SubscribeEvent static void chat(ServerChatEvent event) {
+        ServerPlayer player = event.getPlayer();
+        String message = event.getMessage().getString().toLowerCase(Locale.ROOT);
+        if (!message.contains("parasite_player") && !message.contains("parasite player") && !message.contains("assistente")) return;
+        ParasitePlayerEntity assistant = player.serverLevel().getEntitiesOfClass(ParasitePlayerEntity.class,
+                player.getBoundingBox().inflate(256.0D), mob -> mob.isOwnedBy(player)).stream().findFirst().orElse(null);
+        if (assistant == null) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Não consigo encontrar seu parasite_player agora."));
+            return;
+        }
+        if (message.contains("casa") || message.contains("constru")) {
+            assistant.buildHouseForOwner();
+        } else if (message.contains("humor")) {
+            assistant.sayToOwner("Meu humor está em " + assistant.getMood() + "/100.");
+        } else if (message.contains("seguir") || message.contains("venha")) {
+            assistant.setOrderedToSit(false);
+            assistant.sayToOwner("Estou seguindo você.");
+        } else if (message.contains("espera") || message.contains("parar")) {
+            assistant.setOrderedToSit(true);
+            assistant.sayToOwner("Vou esperar aqui.");
+        } else if (message.contains("oi") || message.contains("olá") || message.contains("ola")) {
+            assistant.sayToOwner(assistant.isTerrorMode() ? "Ainda estou irritado..." : "Olá! Estou aqui para ajudar.");
+        } else {
+            assistant.sayToOwner(assistant.isTerrorMode() ? "Não consigo pensar em outra coisa além da minha raiva." : "Entendi. Vou continuar ajudando você.");
+        }
+    }
+
     @SubscribeEvent static void hurt(LivingHurtEvent event) {
         if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player attacker)) return;
         if (!(event.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager)
