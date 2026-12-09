@@ -37,35 +37,59 @@ class GameplayEvents {
     private static final String ASSISTANT_MOOD = "parasiteassistant_mood";
     private static final String ASSISTANT_RESPAWN_AT = "parasiteassistant_respawn_at";
 
+    /** Dados que sobrevivem à morte do jogador (o Forge só copia a tag PlayerPersisted no respawn). */
+    private static net.minecraft.nbt.CompoundTag data(ServerPlayer player) {
+        net.minecraft.nbt.CompoundTag root = player.getPersistentData();
+        if (!root.contains(Player.PERSISTED_NBT_TAG, 10)) root.put(Player.PERSISTED_NBT_TAG, new net.minecraft.nbt.CompoundTag());
+        net.minecraft.nbt.CompoundTag data = root.getCompound(Player.PERSISTED_NBT_TAG);
+        // migra saves antigos, onde os valores ficavam direto na raiz
+        if (!data.contains(ASSISTANT_ACTIVE) && root.contains(ASSISTANT_ACTIVE)) {
+            data.putBoolean(ASSISTANT_ACTIVE, root.getBoolean(ASSISTANT_ACTIVE));
+            data.putLong(ASSISTANT_RESPAWN_AT, root.getLong(ASSISTANT_RESPAWN_AT));
+            if (root.contains(ASSISTANT_MOOD)) data.putInt(ASSISTANT_MOOD, root.getInt(ASSISTANT_MOOD));
+        }
+        return data;
+    }
+
+    /** O assistente aparece assim que o jogador entra no mundo (e só nesse momento, não ao renascer). */
     @SubscribeEvent static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) ensureAssistant(player);
     }
 
+    /** Quando o jogador renasce NÃO nasce outro assistente; o que já existe só é trazido para perto dele. */
     @SubscribeEvent static void playerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) ensureAssistant(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        for (ParasitePlayerEntity assistant : player.serverLevel().getEntitiesOfClass(ParasitePlayerEntity.class,
+                new net.minecraft.world.phys.AABB(player.blockPosition()).inflate(256.0D), mob -> mob.isOwnedBy(player))) {
+            assistant.moveTo(player.getX() + 1.0D, player.getY(), player.getZ() + 1.0D, assistant.getYRot(), assistant.getXRot());
+            assistant.getNavigation().stop();
+        }
     }
 
+    // Só repõe o assistente se ELE morreu (não por causa do jogador renascer).
     @SubscribeEvent static void playerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
-        if (!player.getPersistentData().getBoolean(ASSISTANT_ACTIVE)
-                && player.serverLevel().getGameTime() >= player.getPersistentData().getLong(ASSISTANT_RESPAWN_AT)) {
+        net.minecraft.nbt.CompoundTag data = data(player);
+        if (!data.getBoolean(ASSISTANT_ACTIVE) && data.contains(ASSISTANT_RESPAWN_AT)
+                && data.getLong(ASSISTANT_RESPAWN_AT) > 0L
+                && player.serverLevel().getGameTime() >= data.getLong(ASSISTANT_RESPAWN_AT)) {
             ensureAssistant(player);
         }
     }
 
     private static void ensureAssistant(ServerPlayer player) {
-        if (player.getPersistentData().getBoolean(ASSISTANT_ACTIVE)) return;
+        net.minecraft.nbt.CompoundTag data = data(player);
+        if (data.getBoolean(ASSISTANT_ACTIVE)) return;
         ParasitePlayerEntity assistant = ModEntities.PARASITE_PLAYER.get().create(player.serverLevel());
         if (assistant == null) return;
         assistant.tame(player);
         assistant.setOwnerUUID(player.getUUID());
-        assistant.setMoodFromSave(player.getPersistentData().contains(ASSISTANT_MOOD)
-                ? player.getPersistentData().getInt(ASSISTANT_MOOD) : 70);
+        assistant.setMoodFromSave(data.contains(ASSISTANT_MOOD) ? data.getInt(ASSISTANT_MOOD) : 70);
         assistant.setPos(player.getX() + 1.0D, player.getY(), player.getZ() + 1.0D);
         assistant.setPersistenceRequired();
         if (player.serverLevel().addFreshEntity(assistant)) {
-            player.getPersistentData().putBoolean(ASSISTANT_ACTIVE, true);
-            player.getPersistentData().putLong(ASSISTANT_RESPAWN_AT, 0L);
+            data.putBoolean(ASSISTANT_ACTIVE, true);
+            data.putLong(ASSISTANT_RESPAWN_AT, 0L);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("parasite_player apareceu para acompanhar você."));
         }
     }
@@ -77,9 +101,10 @@ class GameplayEvents {
             assistant.changeMood(-35);
             owner.sendSystemMessage(net.minecraft.network.chat.Component.literal("parasite_player lembra que você o derrotou. Humor: " + assistant.getMood()));
         }
-        owner.getPersistentData().putInt(ASSISTANT_MOOD, assistant.getMood());
-        owner.getPersistentData().putBoolean(ASSISTANT_ACTIVE, false);
-        owner.getPersistentData().putLong(ASSISTANT_RESPAWN_AT, owner.serverLevel().getGameTime() + 100L);
+        net.minecraft.nbt.CompoundTag data = data(owner);
+        data.putInt(ASSISTANT_MOOD, assistant.getMood());
+        data.putBoolean(ASSISTANT_ACTIVE, false);
+        data.putLong(ASSISTANT_RESPAWN_AT, owner.serverLevel().getGameTime() + 100L);
     }
 
     @SubscribeEvent static void chat(ServerChatEvent event) {
@@ -110,6 +135,12 @@ class GameplayEvents {
     }
 
     @SubscribeEvent static void hurt(LivingHurtEvent event) {
+        // Dano de um jogador no parasite_player: -4 de humor
+        if (event.getEntity() instanceof ParasitePlayerEntity assistant
+                && event.getSource().getEntity() instanceof Player
+                && !assistant.level().isClientSide) {
+            assistant.changeMood(-4);
+        }
         if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player attacker)) return;
         if (!(event.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager)
                 && !(event.getEntity() instanceof net.minecraft.world.entity.animal.IronGolem)) return;

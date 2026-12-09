@@ -83,6 +83,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (giftCooldown > 0) giftCooldown--;
             if (pickupCooldown > 0) pickupCooldown--;
             if (!isTerrorMode() && getOwner() != null && pickupCooldown == 0) collectNearbyDrops();
+            if (isTerrorMode() && getTarget() == null && getOwner() instanceof Player owner
+                    && owner.isAlive() && !owner.isCreative() && !owner.isSpectator()) setTarget(owner);
             if (isTerrorMode() && terrorExplosionCooldown > 0) terrorExplosionCooldown--;
             if (isTerrorMode() && terrorExplosionCooldown == 0 && getOwner() instanceof ServerPlayer owner
                     && distanceToSqr(owner) < 576.0D) {
@@ -105,7 +107,10 @@ public class ParasitePlayerEntity extends TamableAnimal {
         boolean wasTerror = isTerrorMode();
         setMoodFromSave(getMood() + amount);
         if (getOwner() instanceof ServerPlayer owner) {
-            owner.getPersistentData().putInt("parasiteassistant_mood", getMood());
+            net.minecraft.nbt.CompoundTag root = owner.getPersistentData();
+            if (!root.contains(Player.PERSISTED_NBT_TAG, 10)) root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
+            root.getCompound(Player.PERSISTED_NBT_TAG).putInt("parasiteassistant_mood", getMood());
+            if (wasTerror && !isTerrorMode() && getTarget() instanceof Player) setTarget(null);
             if (!wasTerror && isTerrorMode()) {
                 terrorExplosionCooldown = 80;
                 setTarget(owner);
@@ -181,7 +186,9 @@ public class ParasitePlayerEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (isOwnedBy(player) && !level().isClientSide) {
-            if (held.is(Items.ROTTEN_FLESH) || held.is(Items.SPIDER_EYE)) {
+            if (held.is(ModItems.ADAM_SANDLER_PHOTO.get())) {
+                useAdamSandlerPhoto(player, held);
+            } else if (held.is(Items.ROTTEN_FLESH) || held.is(Items.SPIDER_EYE)) {
                 if (!player.getAbilities().instabuild) held.shrink(1);
                 changeMood(-8);
                 player.displayClientMessage(Component.literal("Ele parece menos confiante. Humor: " + getMood()), true);
@@ -192,6 +199,15 @@ public class ParasitePlayerEntity extends TamableAnimal {
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Adam Sandler Photo: +35 de humor. Chamado pelo mobInteract, que é quem recebe o clique direito. */
+    public void useAdamSandlerPhoto(Player player, ItemStack stack) {
+        if (level().isClientSide) return;
+        changeMood(35);
+        setTarget(null);
+        if (!player.getAbilities().instabuild) stack.shrink(1);
+        player.displayClientMessage(Component.literal("O ParasitePlayer se acalmou com a foto. Humor: " + getMood()), true);
     }
 
     private void collectNearbyDrops() {
@@ -240,6 +256,10 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override public boolean canAttack(LivingEntity target) {
+        // TamableAnimal.canAttack nunca deixa atacar o próprio dono; no modo terror (humor <= -30) isso é ignorado.
+        if (isTerrorMode() && target instanceof Player) {
+            return level().getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL && target.canBeSeenAsEnemy();
+        }
         if (target instanceof Player && !isTerrorMode()) return false;
         if (!isTerrorMode() && !(target instanceof Mob)) return false;
         if (!isTerrorMode() && target == getOwner()) return false;

@@ -17,12 +17,7 @@ public class AdamSandlerPhotoItem extends Item {
         if (!(target instanceof ParasitePlayerEntity assistant) || !assistant.isOwnedBy(player)) {
             return InteractionResult.PASS;
         }
-        if (!player.level().isClientSide) {
-            assistant.changeMood(35);
-            assistant.setTarget(null);
-            if (!player.getAbilities().instabuild) stack.shrink(1);
-            player.displayClientMessage(Component.literal("O ParasitePlayer se acalmou com a foto. Humor: " + assistant.getMood()), true);
-        }
+        assistant.useAdamSandlerPhoto(player, stack);
         return InteractionResult.sidedSuccess(player.level().isClientSide);
     }
 }

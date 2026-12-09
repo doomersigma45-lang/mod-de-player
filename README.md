@@ -4,7 +4,7 @@ Mod Forge para Minecraft 1.20.1, compilado para Forge 47.4.28 e Java 17. Não pr
 
 ## Recursos
 
-- O assistente nasce ao lado do jogador quando ele entra no mundo e renasce alguns segundos depois de morrer.
+- O assistente nasce ao lado do jogador quando ele entra no mundo e renasce alguns segundos depois de morrer (não nasce outro quando o jogador renasce).
 - Aparência de jogador, com o nome visível `parasite_player`. Continua sendo uma entidade própria do mod.
 - Uma barra na lateral da tela mostra o humor de -100 a 100.
 - Protege o dono contra qualquer mob que o ataque. No modo assistente, não escolhe jogadores como alvos.
