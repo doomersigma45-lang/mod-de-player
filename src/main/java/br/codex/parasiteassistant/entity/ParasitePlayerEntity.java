@@ -116,7 +116,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new OwnerDefenseGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
-                target -> !isTerrorMode() && getOwner() != null && target.distanceToSqr(getOwner()) < 144.0D));
+                target -> !isTerrorMode() && getOwner() != null && target.distanceToSqr(getOwner()) < 576.0D));
+        targetSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal(this));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 target -> isTerrorMode()));
     }
@@ -218,10 +219,23 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 Component.literal("parasite_player")), buf -> buf.writeVarInt(id));
     }
 
+    /** Arco na mão principal ou, se não houver, na secundária (vazio se não tiver arco). */
+    public ItemStack getBowStack() {
+        if (getMainHandItem().getItem() instanceof net.minecraft.world.item.BowItem) return getMainHandItem();
+        if (getOffhandItem().getItem() instanceof net.minecraft.world.item.BowItem) return getOffhandItem();
+        return ItemStack.EMPTY;
+    }
+
+    /** Como os lobos: ataca monstros que o dono atacou (animais, aldeões e jogadores ficam de fora). */
+    @Override public boolean wantsToAttack(LivingEntity target, LivingEntity owner) {
+        return target instanceof Monster && !isTerrorMode();
+    }
+
     /** Atira uma flecha que persegue o alvo (acerto garantido) e é sempre crítica. */
     public void fireBowAt(LivingEntity target) {
         if (level().isClientSide) return;
-        ItemStack bow = getMainHandItem();
+        ItemStack bow = getBowStack();
+        if (bow.isEmpty()) return;
         Arrow arrow = new Arrow(level(), this);
         int power = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.POWER_ARROWS, bow);
         if (power > 0) arrow.setBaseDamage(arrow.getBaseDamage() + power * 0.5D + 0.5D);
@@ -234,7 +248,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
         arrow.shoot(aim.x, aim.y, aim.z, (float) ARROW_SPEED, 0.0F);
         arrow.setNoGravity(true);
         playSound(net.minecraft.sounds.SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (getRandom().nextFloat() * 0.4F + 0.8F));
-        swing(InteractionHand.MAIN_HAND);
+        swing(getMainHandItem().getItem() instanceof net.minecraft.world.item.BowItem ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
         level().addFreshEntity(arrow);
         shots.add(new Shot(arrow, target));
     }

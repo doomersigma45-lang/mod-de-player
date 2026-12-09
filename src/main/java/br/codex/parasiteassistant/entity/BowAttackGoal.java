@@ -2,13 +2,12 @@ package br.codex.parasiteassistant.entity;
 
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.item.BowItem;
 
 import java.util.EnumSet;
 
-/** Com um arco na mão principal, atira no alvo à distância (perto disso, usa o corpo a corpo). */
+/** Com um arco na mão principal, atira no alvo à distância (muito perto, usa o corpo a corpo). */
 public class BowAttackGoal extends Goal {
-    private static final double MIN_DIST_SQR = 7.0D * 7.0D;
+    private static final double MIN_DIST_SQR = 2.5D * 2.5D;
     private static final double SHOOT_DIST_SQR = 28.0D * 28.0D;
     private static final double HOLD_DIST_SQR = 18.0D * 18.0D;
 
@@ -23,7 +22,7 @@ public class BowAttackGoal extends Goal {
 
     @Override public boolean canUse() {
         LivingEntity target = mob.getTarget();
-        return target != null && target.isAlive() && mob.getMainHandItem().getItem() instanceof BowItem
+        return target != null && target.isAlive() && !mob.getBowStack().isEmpty()
                 && mob.distanceToSqr(target) >= MIN_DIST_SQR;
     }
 

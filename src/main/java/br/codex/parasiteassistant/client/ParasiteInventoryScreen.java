@@ -36,6 +36,8 @@ public class ParasiteInventoryScreen extends AbstractContainerScreen<ParasiteInv
     @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
         graphics.drawString(font, "Mãos", 44, 24, 0x404040, false);
+        graphics.drawString(font, "Princ.", 64, 41, 0x404040, false);
+        graphics.drawString(font, "Sec.", 64, 59, 0x404040, false);
         graphics.drawString(font, "Estoque", 98, 18, 0x404040, false);
     }
 }

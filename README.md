@@ -25,12 +25,12 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 ## Inventário e arco
 
 - No menu (clique direito), **Inventário** abre uma tela com 4 slots de armadura, mão principal, mão secundária e o estoque (9 slots). O que ele veste aparece no corpo, a armadura conta como defesa e as armas dão dano. Tudo cai quando ele morre.
-- Com um **arco** na mão principal ele atira em quem ataca (monstros perto de você; em você, no modo terror) a partir de 7 blocos. A flecha **persegue o alvo** (nunca erra), é sempre **crítica** e usa Força, Impacto e Chama do arco. Flechas são infinitas.
+- Com um **arco** na mão principal ele atira em quem ataca (monstros perto de você; em você, no modo terror) de qualquer distância até 28 blocos, com o arco em qualquer uma das mãos. Ele também ataca monstros que você bater. A flecha **persegue o alvo** (nunca erra), é sempre **crítica** e usa Força, Impacto e Chama do arco. Flechas são infinitas.
 
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.4.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.4.1.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
