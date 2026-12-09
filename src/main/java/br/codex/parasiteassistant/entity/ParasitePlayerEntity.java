@@ -39,12 +39,23 @@ import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.UUID;
 
 public class ParasitePlayerEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
     private static final int TERROR_THRESHOLD = -30;
+    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2;
+    public static final int COLLECT_NONE = 0, COLLECT_ORES = 1, COLLECT_WOOD = 2;
+    private int collectMode = COLLECT_NONE;
     private int giftCooldown;
     private int pickupCooldown;
     private int terrorExplosionCooldown;
@@ -66,6 +77,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15D, true));
+        goalSelector.addGoal(2, new CollectBlocksGoal(this));
         goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.05D, 5.0F, 2.0F, false));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -123,33 +135,164 @@ public class ParasitePlayerEntity extends TamableAnimal {
         if (getOwner() instanceof Player owner) owner.sendSystemMessage(Component.literal("<parasite_player> " + line));
     }
 
-    public void buildHouseForOwner() {
+    /** Chance (em %) de o item aleatório ser OP: 2% com humor -100, 26% com 0, 50% com 100. */
+    public static int opChancePercent(int mood) {
+        int clamped = Math.max(-100, Math.min(100, mood));
+        return Math.round(2.0F + (clamped + 100) / 200.0F * 48.0F);
+    }
+
+    public int getCollectMode() { return collectMode; }
+
+    public void giveRandomItem(Player player) {
+        if (level().isClientSide) return;
+        if (isTerrorMode()) { sayToOwner("Não estou com humor para presentes..."); return; }
+        if (giftCooldown > 0) { sayToOwner("Espere " + (giftCooldown / 20 + 1) + "s para pedir outro item."); return; }
+        giftCooldown = 200;
+        giveGift(player);
+    }
+
+    public void handleMenuAction(Player player, int action, int param) {
+        if (level().isClientSide) return;
+        if (isTerrorMode()) { sayToOwner("Não quero conversar agora..."); return; }
+        switch (action) {
+            case ACTION_GIVE_ITEM -> giveRandomItem(player);
+            case ACTION_COLLECT -> {
+                if (param == 2) { stopCollecting("Parei de coletar."); return; }
+                collectMode = param == 0 ? COLLECT_ORES : COLLECT_WOOD;
+                setOrderedToSit(false);
+                sayToOwner(param == 0 ? "Vou coletar minérios por perto." : "Vou coletar madeira por perto.");
+            }
+            case ACTION_BUILD -> buildHouseForOwner(param);
+            default -> { }
+        }
+    }
+
+    public void stopCollecting(String message) {
+        collectMode = COLLECT_NONE;
+        deliverStashToOwner();
+        sayToOwner(message);
+    }
+
+    /** Guarda o item no estoque; se estiver cheio entrega ao dono e, em último caso, solta no chão. */
+    private void addToStash(ItemStack incoming) {
+        ItemStack rest = insertIntoStash(incoming);
+        if (!rest.isEmpty()) {
+            deliverStashToOwner();
+            rest = insertIntoStash(rest);
+        }
+        if (!rest.isEmpty()) spawnAtLocation(rest);
+    }
+
+    private ItemStack insertIntoStash(ItemStack incoming) {
+        ItemStack rest = incoming.copy();
+        for (int i = 0; i < stash.size() && !rest.isEmpty(); i++) {
+            ItemStack slot = stash.get(i);
+            if (!slot.isEmpty() && ItemStack.isSameItemSameTags(slot, rest) && slot.getCount() < slot.getMaxStackSize()) {
+                int moved = Math.min(rest.getCount(), slot.getMaxStackSize() - slot.getCount());
+                slot.grow(moved);
+                rest.shrink(moved);
+            }
+        }
+        for (int i = 0; i < stash.size() && !rest.isEmpty(); i++) {
+            if (stash.get(i).isEmpty()) { stash.set(i, rest); return ItemStack.EMPTY; }
+        }
+        return rest;
+    }
+
+    private void deliverStashToOwner() {
+        if (!(getOwner() instanceof Player owner)) return;
+        boolean any = false;
+        for (int i = 0; i < stash.size(); i++) {
+            ItemStack stack = stash.get(i);
+            if (stack.isEmpty()) continue;
+            any = true;
+            stash.set(i, ItemStack.EMPTY);
+            if (!owner.getInventory().add(stack)) owner.drop(stack, false);
+        }
+        if (any) sayToOwner("Te entreguei o que coletei.");
+    }
+
+    /** Quebra o bloco como se fosse minerado e guarda os drops. */
+    public void breakAndCollect(BlockPos pos) {
+        if (!(level() instanceof ServerLevel serverLevel)) return;
+        BlockState state = serverLevel.getBlockState(pos);
+        if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F) return;
+        List<ItemStack> drops = Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), this, ItemStack.EMPTY);
+        serverLevel.destroyBlock(pos, false, this);
+        for (ItemStack drop : drops) addToStash(drop);
+    }
+
+    /** Compatibilidade com o comando de chat "construir casa": casa de madeira. */
+    public void buildHouseForOwner() { buildHouseForOwner(1); }
+
+    /** type 0 = casa de terra, 1 = casa de madeira. */
+    public void buildHouseForOwner(int type) {
         if (!(getOwner() instanceof ServerPlayer owner)) return;
         ServerLevel serverLevel = owner.serverLevel();
-        BlockPos site = findHouseSite(serverLevel, owner.blockPosition().offset(6, 0, 0));
+        BlockPos site = findHouseSite(serverLevel, owner.blockPosition().offset(6, 0, 0), type == 0 ? 3 : 5);
         if (site == null) {
             sayToOwner("Preciso de um espaço plano e livre para construir.");
             return;
         }
-
-        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
-            serverLevel.setBlock(site.offset(x, 0, z), Blocks.OAK_PLANKS.defaultBlockState(), 3);
-        }
-        for (int y = 1; y <= 3; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
-            boolean edge = Math.abs(x) == 2 || Math.abs(z) == 2;
-            if (!edge) continue;
-            if (y < 3 && z == 2 && x == 0) continue;
-            boolean window = y == 2 && ((Math.abs(x) == 2 && z == 0) || (Math.abs(z) == 2 && x == 1));
-            serverLevel.setBlock(site.offset(x, y, z),
-                    (window ? Blocks.GLASS : Blocks.OAK_PLANKS).defaultBlockState(), 3);
-        }
-        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
-            serverLevel.setBlock(site.offset(x, 4, z), Blocks.OAK_PLANKS.defaultBlockState(), 3);
-        }
-        sayToOwner("Pronto! Construí uma casinha de madeira por aqui.");
+        if (type == 0) buildDirtHouse(serverLevel, site); else buildWoodHouse(serverLevel, site);
+        sayToOwner(type == 0 ? "Pronto! Construí uma casa de terra." : "Pronto! Construí uma casa de madeira.");
     }
 
-    private static BlockPos findHouseSite(ServerLevel level, BlockPos center) {
+    private static void put(ServerLevel level, BlockPos pos, BlockState state) { level.setBlock(pos, state, 3); }
+
+    private static BlockState door(DoubleBlockHalf half) {
+        return Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH).setValue(DoorBlock.HALF, half);
+    }
+
+    /** Casa de terra: paredes e teto de terra, porta de carvalho na frente, chão = terreno. */
+    private static void buildDirtHouse(ServerLevel level, BlockPos site) {
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
+        for (int y = 0; y <= 2; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            if (Math.abs(x) != 2 && Math.abs(z) != 2) continue;
+            if (z == 2 && x == 0 && y <= 1) continue;
+            put(level, site.offset(x, y, z), dirt);
+        }
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) put(level, site.offset(x, 3, z), dirt);
+        put(level, site.offset(0, 0, 2), door(DoubleBlockHalf.LOWER));
+        put(level, site.offset(0, 1, 2), door(DoubleBlockHalf.UPPER));
+        put(level, site.offset(0, -1, 3), Blocks.COARSE_DIRT.defaultBlockState());
+        put(level, site.offset(0, 0, 0), Blocks.TORCH.defaultBlockState());
+    }
+
+    /** Casa de madeira: base de pedra, paredes de tábuas, cantos e frente de pedregulho, teto de tronco com cerca. */
+    private static void buildWoodHouse(ServerLevel level, BlockPos site) {
+        BlockState planks = Blocks.OAK_PLANKS.defaultBlockState();
+        BlockState cobble = Blocks.COBBLESTONE.defaultBlockState();
+        BlockState glass = Blocks.GLASS.defaultBlockState();
+        BlockState logX = Blocks.OAK_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            boolean edge = Math.abs(x) == 2 || Math.abs(z) == 2;
+            put(level, site.offset(x, 0, z), edge ? cobble : planks);
+        }
+        for (int y = 1; y <= 3; y++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            if (Math.abs(x) != 2 && Math.abs(z) != 2) continue;
+            if (z == 2 && x == 0 && y <= 2) continue;
+            boolean corner = Math.abs(x) == 2 && Math.abs(z) == 2;
+            boolean frontSide = z == 2 && Math.abs(x) == 2;
+            boolean window = y == 2 && ((Math.abs(x) == 2 && z == 0) || (z == -2 && x == 0));
+            put(level, site.offset(x, y, z), window ? glass : (corner || frontSide ? cobble : planks));
+        }
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) put(level, site.offset(x, 4, z), logX);
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            if (Math.abs(x) == 2 || Math.abs(z) == 2) put(level, site.offset(x, 5, z), Blocks.OAK_FENCE.defaultBlockState());
+        }
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            if (Math.abs(x) != 2 && Math.abs(z) != 2) continue;
+            BlockPos fence = site.offset(x, 5, z);
+            put(level, fence, Block.updateFromNeighbourShapes(level.getBlockState(fence), level, fence));
+        }
+        put(level, site.offset(0, 1, 2), door(DoubleBlockHalf.LOWER));
+        put(level, site.offset(0, 2, 2), door(DoubleBlockHalf.UPPER));
+        put(level, site.offset(0, 0, 3), Blocks.COBBLESTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.NORTH));
+        put(level, site.offset(0, 1, 0), Blocks.TORCH.defaultBlockState());
+    }
+
+    private static BlockPos findHouseSite(ServerLevel level, BlockPos center, int height) {
         for (int radius = 0; radius <= 16; radius += 2) {
             for (int dx = -radius; dx <= radius; dx += 2) for (int dz = -radius; dz <= radius; dz += 2) {
                 int x = center.getX() + dx;
@@ -163,7 +306,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
                         clear = false;
                         break;
                     }
-                    for (int oy = 0; oy <= 4; oy++) {
+                    for (int oy = 0; oy <= height; oy++) {
                         if (!level.getBlockState(base.offset(ox, oy, oz)).canBeReplaced()) {
                             clear = false;
                             break;
@@ -192,8 +335,6 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 if (!player.getAbilities().instabuild) held.shrink(1);
                 changeMood(-8);
                 player.displayClientMessage(Component.literal("Ele parece menos confiante. Humor: " + getMood()), true);
-            } else if (held.isEmpty() && giftCooldown == 0) {
-                giveGift(player); giftCooldown = 200;
             } else {
                 setOrderedToSit(!isOrderedToSit());
             }
@@ -235,24 +376,38 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 return;
             }
         }
+        boolean op = random.nextInt(100) < opChancePercent(getMood());
         ItemStack gift;
-        if (getMood() >= 80) {
-            gift = new ItemStack(random.nextBoolean() ? Items.GOLDEN_APPLE : Items.DIAMOND, 1);
-            player.displayClientMessage(Component.literal("O assistente trouxe um presente especial! Humor: " + getMood()), true);
+        if (op) {
+            gift = switch (random.nextInt(5)) {
+                case 0 -> new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 1);
+                case 1 -> new ItemStack(Items.TOTEM_OF_UNDYING, 1);
+                case 2 -> new ItemStack(Items.NETHERITE_INGOT, 2);
+                case 3 -> new ItemStack(Items.DIAMOND, 6);
+                default -> new ItemStack(Items.NETHERITE_SCRAP, 4);
+            };
+            player.displayClientMessage(Component.literal("Item OP! " + gift.getHoverName().getString() + " x" + gift.getCount() + ". Humor: " + getMood()), true);
         } else {
-            gift = new ItemStack(random.nextBoolean() ? Items.BREAD : Items.IRON_INGOT, random.nextBoolean() ? 2 : 1);
-            player.displayClientMessage(Component.literal("O assistente trouxe algo para ajudar. Humor: " + getMood()), true);
+            gift = switch (random.nextInt(6)) {
+                case 0 -> new ItemStack(Items.BREAD, 3);
+                case 1 -> new ItemStack(Items.IRON_INGOT, 2);
+                case 2 -> new ItemStack(Items.COOKED_BEEF, 3);
+                case 3 -> new ItemStack(Items.GOLD_INGOT, 1);
+                case 4 -> new ItemStack(Items.COAL, 6);
+                default -> new ItemStack(Items.ARROW, 8);
+            };
+            player.displayClientMessage(Component.literal("O assistente trouxe " + gift.getHoverName().getString() + " x" + gift.getCount() + ". Humor: " + getMood()), true);
         }
         if (!player.getInventory().add(gift)) player.drop(gift, false);
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); ContainerHelper.saveAllItems(tag, stash);
+        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); ContainerHelper.saveAllItems(tag, stash);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Mood")) setMoodFromSave(tag.getInt("Mood"));
-        giftCooldown = tag.getInt("GiftCooldown"); ContainerHelper.loadAllItems(tag, stash);
+        giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); ContainerHelper.loadAllItems(tag, stash);
     }
 
     @Override public boolean canAttack(LivingEntity target) {

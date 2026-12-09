@@ -10,6 +10,7 @@ import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.ServerChatEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -131,6 +132,19 @@ class GameplayEvents {
             assistant.sayToOwner(assistant.isTerrorMode() ? "Ainda estou irritado..." : "Olá! Estou aqui para ajudar.");
         } else {
             assistant.sayToOwner(assistant.isTerrorMode() ? "Não consigo pensar em outra coisa além da minha raiva." : "Entendi. Vou continuar ajudando você.");
+        }
+    }
+
+    /** Clique esquerdo do dono no parasite_player abre o menu (agachado + clique ainda bate; no modo terror também bate). */
+    @SubscribeEvent static void attackAssistant(AttackEntityEvent event) {
+        if (!(event.getTarget() instanceof ParasitePlayerEntity assistant)) return;
+        Player player = event.getEntity();
+        if (!assistant.isOwnedBy(player) || assistant.isTerrorMode() || player.isShiftKeyDown()) return;
+        event.setCanceled(true);
+        if (player.level().isClientSide) {
+            int id = assistant.getId();
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> br.codex.parasiteassistant.client.ClientHooks.openMenu(id));
         }
     }
 
