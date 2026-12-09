@@ -19,13 +19,13 @@ Mod Forge para Minecraft 1.20.1, compilado para Forge 47.4.28 e Java 17. Não pr
 Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o menu. O botão esquerdo continua atacando normalmente. No modo terror o menu não abre (use a foto do Adam Sandler).
 
 1. **Dar item aleatório**: mostra a chance de vir um item OP (2% com humor -100, 26% com 0, 50% com 100). Tempo de espera de 10 s.
-2. **Coletar**: escolha minérios ou madeira. Ele procura perto de você, quebra os blocos e os itens caem no chão para você pegar.
+2. **Coletar**: escolha minérios ou madeira. Ele procura perto de você, quebra os blocos e guarda os itens. Quando termina (ou enche), leva tudo até um baú ou barril num raio de 16 blocos; sem baú, larga os itens aos seus pés.
 3. **Construir casa**: casa de terra ou casa de madeira (base de pedra, porta, teto de tronco com cerca).
 
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.3.1.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.3.2.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

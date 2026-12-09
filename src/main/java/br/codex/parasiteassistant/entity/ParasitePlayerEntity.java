@@ -46,6 +46,11 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
@@ -56,6 +61,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
     public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3;
     public static final int COLLECT_NONE = 0, COLLECT_ORES = 1, COLLECT_WOOD = 2;
     private int collectMode = COLLECT_NONE;
+    private boolean deliverPending;
     private int giftCooldown;
     private int pickupCooldown;
     private int terrorExplosionCooldown;
@@ -77,6 +83,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15D, true));
+        goalSelector.addGoal(2, new DeliverItemsGoal(this));
         goalSelector.addGoal(2, new CollectBlocksGoal(this));
         goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.05D, 5.0F, 2.0F, false));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8D));
@@ -172,18 +179,33 @@ public class ParasitePlayerEntity extends TamableAnimal {
 
     public void stopCollecting(String message) {
         collectMode = COLLECT_NONE;
-        deliverStashToOwner();
         sayToOwner(message);
+        requestDelivery();
     }
 
-    /** Guarda o item no estoque; se estiver cheio entrega ao dono e, em último caso, solta no chão. */
+    public boolean isDeliverPending() { return deliverPending; }
+    public void clearDeliverPending() { deliverPending = false; }
+
+    public boolean stashHasItems() {
+        for (ItemStack stack : stash) if (!stack.isEmpty()) return true;
+        return false;
+    }
+
+    public void requestDelivery() {
+        if (!stashHasItems()) return;
+        deliverPending = true;
+        sayToOwner("Vou levar o que coletei.");
+    }
+
+    private boolean stashFull() {
+        for (ItemStack stack : stash) if (stack.isEmpty()) return false;
+        return true;
+    }
+
     private void addToStash(ItemStack incoming) {
         ItemStack rest = insertIntoStash(incoming);
-        if (!rest.isEmpty()) {
-            deliverStashToOwner();
-            rest = insertIntoStash(rest);
-        }
         if (!rest.isEmpty()) spawnAtLocation(rest);
+        if (stashFull() && !deliverPending) requestDelivery();
     }
 
     private ItemStack insertIntoStash(ItemStack incoming) {
@@ -202,25 +224,67 @@ public class ParasitePlayerEntity extends TamableAnimal {
         return rest;
     }
 
-    private void deliverStashToOwner() {
-        if (!(getOwner() instanceof Player owner)) return;
-        boolean any = false;
-        for (int i = 0; i < stash.size(); i++) {
-            ItemStack stack = stash.get(i);
-            if (stack.isEmpty()) continue;
-            any = true;
-            stash.set(i, ItemStack.EMPTY);
-            if (!owner.getInventory().add(stack)) owner.drop(stack, false);
+    /** Baú ou barril mais próximo (até 16 blocos), ou null. */
+    @Nullable public BlockPos findStorageNearby() {
+        BlockPos origin = blockPosition();
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int dx = -16; dx <= 16; dx++) for (int dz = -16; dz <= 16; dz++) for (int dy = -5; dy <= 5; dy++) {
+            pos.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+            if (!level().hasChunkAt(pos)) continue;
+            BlockState st = level().getBlockState(pos);
+            if (!(st.getBlock() instanceof ChestBlock) && !st.is(Blocks.BARREL)) continue;
+            double d = pos.distSqr(origin);
+            if (d < bestDist) { bestDist = d; best = pos.immutable(); }
         }
-        if (any) sayToOwner("Te entreguei o que coletei.");
+        return best;
     }
 
-    /** Quebra o bloco normalmente: os itens caem no chão para o jogador pegar. */
+    @Nullable private Container containerAt(ServerLevel sl, BlockPos pos) {
+        BlockState st = sl.getBlockState(pos);
+        if (st.getBlock() instanceof ChestBlock chestBlock) return ChestBlock.getContainer(chestBlock, st, sl, pos, true);
+        BlockEntity be = sl.getBlockEntity(pos);
+        return be instanceof BarrelBlockEntity barrel ? barrel : null;
+    }
+
+    /** Guarda tudo no baú (se houver) e larga o resto no chão para o jogador. */
+    public void finishDelivery(@Nullable BlockPos chestPos) {
+        deliverPending = false;
+        boolean stored = false;
+        if (chestPos != null && level() instanceof ServerLevel sl) {
+            Container container = containerAt(sl, chestPos);
+            if (container != null) {
+                for (int i = 0; i < stash.size(); i++) {
+                    ItemStack before = stash.get(i);
+                    if (before.isEmpty()) continue;
+                    int count = before.getCount();
+                    ItemStack rest = HopperBlockEntity.addItem(null, container, before.copy(), null);
+                    if (rest.getCount() < count) stored = true;
+                    stash.set(i, rest);
+                }
+            }
+        }
+        boolean dropped = false;
+        for (int i = 0; i < stash.size(); i++) {
+            if (stash.get(i).isEmpty()) continue;
+            spawnAtLocation(stash.get(i));
+            stash.set(i, ItemStack.EMPTY);
+            dropped = true;
+        }
+        if (stored && dropped) sayToOwner("Guardei no baú o que coube e larguei o resto aqui.");
+        else if (stored) sayToOwner("Guardei o que coletei no baú.");
+        else if (dropped) sayToOwner("Larguei o que coletei aqui para você.");
+    }
+
+    /** Quebra o bloco como se fosse minerado e guarda os drops no estoque (entregues depois). */
     public void breakAndCollect(BlockPos pos) {
         if (!(level() instanceof ServerLevel serverLevel)) return;
         BlockState state = serverLevel.getBlockState(pos);
         if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F) return;
-        serverLevel.destroyBlock(pos, true, this);
+        List<ItemStack> drops = Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), this, ItemStack.EMPTY);
+        serverLevel.destroyBlock(pos, false, this);
+        for (ItemStack drop : drops) addToStash(drop);
     }
 
     /** Compatibilidade com o comando de chat "construir casa": casa de madeira. */
@@ -408,12 +472,12 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); ContainerHelper.saveAllItems(tag, stash);
+        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); ContainerHelper.saveAllItems(tag, stash);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Mood")) setMoodFromSave(tag.getInt("Mood"));
-        giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); ContainerHelper.loadAllItems(tag, stash);
+        giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); deliverPending = tag.getBoolean("DeliverPending"); ContainerHelper.loadAllItems(tag, stash);
     }
 
     @Override public boolean canAttack(LivingEntity target) {

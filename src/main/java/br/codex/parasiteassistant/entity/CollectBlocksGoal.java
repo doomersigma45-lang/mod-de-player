@@ -46,7 +46,7 @@ public class CollectBlocksGoal extends Goal {
 
     private boolean active() {
         return mob.getCollectMode() != ParasitePlayerEntity.COLLECT_NONE && !mob.isTerrorMode()
-                && !mob.isOrderedToSit() && mob.getOwner() != null;
+                && !mob.isOrderedToSit() && mob.getOwner() != null && !mob.isDeliverPending();
     }
 
     @Override public boolean canUse() {
