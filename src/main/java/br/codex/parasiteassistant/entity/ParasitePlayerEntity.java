@@ -82,7 +82,6 @@ public class ParasitePlayerEntity extends TamableAnimal {
     private boolean deliverPending;
     private boolean resting;
     private final ParasiteCombat combat = new ParasiteCombat(this);
-    private static final EntityDataAccessor<Integer> LASER_TARGET = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
     private static final double ARROW_SPEED = 2.6D;
     private final List<Shot> shots = new ArrayList<>();
 
@@ -114,7 +113,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 .add(Attributes.FOLLOW_RANGE, 32.0D).add(Attributes.ARMOR, 5.0D);
     }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); entityData.define(LASER_TARGET, -1); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); }
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15D, true));
@@ -293,9 +292,6 @@ public class ParasitePlayerEntity extends TamableAnimal {
             stash.set(i, ItemStack.EMPTY);
         }
     }
-
-    public int getLaserTarget() { return entityData.get(LASER_TARGET); }
-    public void setLaserTarget(int id) { entityData.set(LASER_TARGET, id); }
 
     private void eat(Player player, ItemStack held) {
         if (level().isClientSide) return;

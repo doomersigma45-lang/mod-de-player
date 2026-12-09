@@ -30,7 +30,7 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 ## Atributos e habilidades
 
 - **550 de vida** e **45 de dano**. Recebe 15% a menos de dano. Imune a projéteis e veneno.
-- Puxa o oponente, solta um **laser** (feixe amarelo com a textura do beacon, saindo dos olhos), coloca blocos (ponte/escada) e quebra blocos para alcançar o oponente (respeita a regra mobGriefing), abre portas e nada.
+- Puxa o oponente e, quando ele chega perto, **agarra** e acerta vários golpes seguidos que **ignoram armadura**. Também coloca blocos (ponte/escada) e quebra blocos para alcançá-lo (respeita a regra mobGriefing), abre portas e nada.
 - Pode comer comida (clique direito segurando comida): cura e ganha +7 de humor.
 - No menu há a opção **Descansar**: ele senta e recupera vida e humor até você chamar de novo ou ele ser atacado.
 - **Craft** do Adam Sandler Photo: 1 papel + 1 bloco de ouro (sem forma).
@@ -38,7 +38,7 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.5.1.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.6.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

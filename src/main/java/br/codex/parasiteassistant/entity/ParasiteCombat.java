@@ -3,6 +3,7 @@ package br.codex.parasiteassistant.entity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,67 +13,78 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Habilidades de combate: laser, puxar o oponente, colocar blocos e quebrar blocos. */
+/** Habilidades de combate: agarrar e golpear, puxar o oponente, colocar blocos e quebrar blocos. */
 public class ParasiteCombat {
-    public static final float LASER_DAMAGE = 10.0F;
-    private static final int LASER_TICKS = 50;
+    /** Dano de cada golpe do agarrão (dano mágico: ignora armadura). */
+    public static final float GRAB_HIT_DAMAGE = 10.0F;
+    private static final int GRAB_TICKS = 36;
+    private static final int GRAB_INTERVAL = 6;
 
     private final ParasitePlayerEntity mob;
-    private int laserTicks;
-    private int laserCooldown = 60;
+    private int grabTicks;
+    private int grabCooldown = 60;
     private int pullCooldown = 40;
     private int placeCooldown;
     private int breakCooldown;
     private int stillTicks;
-    private boolean laserActive;
+    private boolean grabbing;
     private Vec3 last;
 
     public ParasiteCombat(ParasitePlayerEntity mob) { this.mob = mob; }
 
     public void tick() {
-        if (laserCooldown > 0) laserCooldown--;
+        if (grabCooldown > 0) grabCooldown--;
         if (pullCooldown > 0) pullCooldown--;
         if (placeCooldown > 0) placeCooldown--;
         if (breakCooldown > 0) breakCooldown--;
         LivingEntity target = mob.getTarget();
         if (target == null || !target.isAlive()) {
-            endLaser();
+            endGrab();
             stillTicks = 0;
             return;
         }
         double dist = mob.distanceTo(target);
         boolean see = mob.getSensing().hasLineOfSight(target);
-        laser(target, dist, see);
+        grab(target, dist, see);
         pull(target, dist, see);
         terrain(target, dist, see);
     }
 
-    private void laser(LivingEntity target, double dist, boolean see) {
-        if (laserActive) {
+    /** Agarra o oponente, segura na frente dele e acerta vários golpes que ignoram armadura. */
+    private void grab(LivingEntity target, double dist, boolean see) {
+        if (grabbing) {
+            mob.getNavigation().stop();
             mob.getLookControl().setLookAt(target, 60.0F, 60.0F);
-            if (!see || dist > 30.0D || --laserTicks <= 0) { endLaser(); return; }
-            if (laserTicks % 5 == 0 && laserTicks <= LASER_TICKS - 10) {
-                target.hurt(mob.damageSources().indirectMagic(mob, mob), LASER_DAMAGE);
+            if (dist > 5.0D || --grabTicks <= 0) { endGrab(); return; }
+            Vec3 look = mob.getLookAngle();
+            Vec3 horizontal = new Vec3(look.x, 0.0D, look.z);
+            if (horizontal.lengthSqr() > 1.0E-4D) horizontal = horizontal.normalize();
+            Vec3 hold = mob.position().add(horizontal.scale(1.3D));
+            Vec3 delta = hold.subtract(target.position());
+            target.setDeltaMovement(delta.x * 0.5D, 0.0D, delta.z * 0.5D);
+            target.hurtMarked = true;
+            if (grabTicks % GRAB_INTERVAL == 0) {
+                target.invulnerableTime = 0; // cada golpe conta inteiro
+                target.hurt(mob.damageSources().indirectMagic(mob, mob), GRAB_HIT_DAMAGE);
+                mob.swing(InteractionHand.MAIN_HAND);
+                mob.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.2F, 0.8F);
             }
-        } else if (laserCooldown <= 0 && see && dist >= 3.0D && dist <= 28.0D) {
-            laserActive = true;
-            laserTicks = LASER_TICKS;
-            mob.setLaserTarget(target.getId());
-            mob.playSound(SoundEvents.BEACON_ACTIVATE, 1.5F, 1.0F);
+        } else if (grabCooldown <= 0 && see && dist <= 3.5D) {
+            grabbing = true;
+            grabTicks = GRAB_TICKS;
+            mob.playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.2F, 0.7F);
         }
     }
 
-    private void endLaser() {
-        if (!laserActive) return;
-        laserActive = false;
-        laserCooldown = 200;
-        mob.setLaserTarget(-1);
-        mob.playSound(SoundEvents.BEACON_DEACTIVATE, 1.0F, 1.0F);
+    private void endGrab() {
+        if (!grabbing) return;
+        grabbing = false;
+        grabCooldown = 160;
     }
 
     /** Puxa o oponente distante para perto dele. */
     private void pull(LivingEntity target, double dist, boolean see) {
-        if (laserActive || pullCooldown > 0 || !see || dist < 6.0D || dist > 24.0D) return;
+        if (grabbing || pullCooldown > 0 || !see || dist < 6.0D || dist > 24.0D) return;
         Vec3 toMob = mob.position().subtract(target.position());
         Vec3 horizontal = new Vec3(toMob.x, 0.0D, toMob.z);
         if (horizontal.lengthSqr() < 1.0E-4D) return;
