@@ -94,25 +94,33 @@ public class ParasiteCombat {
         mob.playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 1.2F, 0.8F);
     }
 
-    /** Quebra paredes e coloca blocos (ponte/escada) quando está preso tentando alcançar o alvo. */
+    /** Quebra paredes e coloca blocos (ponte, escada e coluna) para alcançar o alvo. */
     private void terrain(LivingEntity target, double dist, boolean see) {
         Vec3 pos = mob.position();
         if (last != null && Math.hypot(pos.x - last.x, pos.z - last.z) < 0.05D) stillTicks++; else stillTicks = 0;
         last = pos;
-        if (stillTicks < 10 || dist <= 2.5D) return;
+        if (grabbing || dist <= 2.5D) return;
         Level level = mob.level();
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
-        if (see && !mob.getBowStack().isEmpty()) return;
+        if (see && !mob.getBowStack().isEmpty()) return; // com arco e alvo à vista, ele atira em vez de construir
 
-        Direction facing = Direction.getNearest(target.getX() - mob.getX(), 0.0D, target.getZ() - mob.getZ());
+        double dx = target.getX() - mob.getX();
+        double dz = target.getZ() - mob.getZ();
+        double horizontal = Math.hypot(dx, dz);
+        boolean targetAbove = target.getY() > mob.getY() + 1.0D;
+        // preso = parado ou sem caminho; a coluna não espera isso porque o pathfinding fica andando em volta da torre
+        boolean blocked = stillTicks >= 5 || mob.getNavigation().isDone();
+        boolean pillar = targetAbove && horizontal <= 6.0D;
+        if (!pillar && !blocked) return;
+
+        Direction facing = Direction.getNearest(dx, 0.0D, dz);
         BlockPos feet = mob.blockPosition();
         BlockPos front = feet.relative(facing);
-        boolean targetAbove = target.getY() > mob.getY() + 1.5D;
 
         if (breakCooldown <= 0) {
             BlockPos[] candidates = {front, front.above(), feet.above(2)};
             for (int i = 0; i < candidates.length; i++) {
-                if (i == 2 && !targetAbove) continue;
+                if (i == 2 ? !targetAbove : !blocked) continue;
                 if (breakable(level, candidates[i])) {
                     level.destroyBlock(candidates[i], true, mob);
                     breakCooldown = 10;
@@ -121,13 +129,20 @@ public class ParasiteCombat {
             }
         }
         if (placeCooldown > 0) return;
-        if (!targetAbove) {
+
+        if (pillar) { // alvo em cima e perto: pula e põe um bloco embaixo de si
+            if (mob.onGround()) mob.getJumpControl().jump();
+            else if (mob.getDeltaMovement().y <= 0.1D && level.getBlockState(feet.below()).canBeReplaced()) place(level, feet.below());
+        } else if (targetAbove) { // alvo em cima e longe: faz uma escada de blocos
+            if (mob.onGround() && level.getBlockState(front).canBeReplaced() && level.getBlockState(front.above()).canBeReplaced()) {
+                place(level, front);
+                mob.getJumpControl().jump();
+            }
+        } else { // mesmo nível ou abaixo: ponte sobre o buraco
             BlockPos floor = front.below();
-            if (mob.onGround() && level.getBlockState(floor).canBeReplaced()) place(level, floor);
-        } else if (mob.onGround()) {
-            mob.getJumpControl().jump();
-        } else if (mob.getDeltaMovement().y <= 0.1D && level.getBlockState(feet.below()).canBeReplaced()) {
-            place(level, feet.below());
+            if (mob.onGround() && level.getBlockState(front).canBeReplaced() && level.getBlockState(floor).canBeReplaced()) {
+                place(level, floor);
+            }
         }
     }
 
