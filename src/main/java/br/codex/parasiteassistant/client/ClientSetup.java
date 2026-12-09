@@ -81,18 +81,20 @@ public class ClientSetup {
             if (id < 0) return;
             Entity target = entity.level().getEntity(id);
             if (target == null) return;
-            double originHeight = entity.getEyeHeight() * 0.85D;
+            double originHeight = entity.getEyeHeight(); // altura dos olhos
             Vec3 from = entity.getPosition(partialTick).add(0.0D, originHeight, 0.0D);
             Vec3 to = target.getPosition(partialTick).add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
             Vec3 diff = to.subtract(from);
             double length = diff.length();
             if (length < 0.1D) return;
             Vec3 dir = diff.scale(1.0D / length);
+            double startOffset = Math.min(0.3D, length * 0.5D); // sai um pouco à frente do rosto
+            length -= startOffset;
             pose.pushPose();
-            pose.translate(0.0D, originHeight, 0.0D);
+            pose.translate(dir.x * startOffset, originHeight + dir.y * startOffset, dir.z * startOffset);
             pose.mulPose(new Quaternionf().rotationTo(0.0F, 1.0F, 0.0F, (float) dir.x, (float) dir.y, (float) dir.z));
             BeaconRenderer.renderBeaconBeam(pose, buffers, BeaconRenderer.BEAM_LOCATION, partialTick, 1.0F,
-                    entity.level().getGameTime(), 0, (int) Math.ceil(length), new float[] {1.0F, 0.25F, 0.25F}, 0.12F, 0.2F);
+                    entity.level().getGameTime(), 0, (int) Math.ceil(length), new float[] {1.0F, 0.9F, 0.1F}, 0.1F, 0.17F);
             pose.popPose();
         }
     }
