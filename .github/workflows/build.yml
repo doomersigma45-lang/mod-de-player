@@ -22,7 +22,8 @@ jobs:
       - name: Guardar jar em dist/
         run: |
           mkdir -p dist
-          cp build/libs/parasite-assistant-*.jar dist/parasite-assistant-0.1.0.jar
+          git rm -q -f dist/*.jar || true
+          cp build/libs/parasite-assistant-*.jar dist/
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add dist
