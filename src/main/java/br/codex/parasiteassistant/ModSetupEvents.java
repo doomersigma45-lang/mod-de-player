@@ -135,19 +135,6 @@ class GameplayEvents {
         }
     }
 
-    /** Clique esquerdo do dono no parasite_player abre o menu (agachado + clique ainda bate; no modo terror também bate). */
-    @SubscribeEvent static void attackAssistant(AttackEntityEvent event) {
-        if (!(event.getTarget() instanceof ParasitePlayerEntity assistant)) return;
-        Player player = event.getEntity();
-        if (!assistant.isOwnedBy(player) || assistant.isTerrorMode() || player.isShiftKeyDown()) return;
-        event.setCanceled(true);
-        if (player.level().isClientSide) {
-            int id = assistant.getId();
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> br.codex.parasiteassistant.client.ClientHooks.openMenu(id));
-        }
-    }
-
     @SubscribeEvent static void hurt(LivingHurtEvent event) {
         // Dano de um jogador no parasite_player: -4 de humor
         if (event.getEntity() instanceof ParasitePlayerEntity assistant

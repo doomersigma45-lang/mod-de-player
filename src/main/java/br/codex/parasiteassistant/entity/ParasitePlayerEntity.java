@@ -53,7 +53,7 @@ import java.util.UUID;
 public class ParasitePlayerEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
     private static final int TERROR_THRESHOLD = -30;
-    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2;
+    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3;
     public static final int COLLECT_NONE = 0, COLLECT_ORES = 1, COLLECT_WOOD = 2;
     private int collectMode = COLLECT_NONE;
     private int giftCooldown;
@@ -94,7 +94,6 @@ public class ParasitePlayerEntity extends TamableAnimal {
         if (!level().isClientSide) {
             if (giftCooldown > 0) giftCooldown--;
             if (pickupCooldown > 0) pickupCooldown--;
-            if (!isTerrorMode() && getOwner() != null && pickupCooldown == 0) collectNearbyDrops();
             if (isTerrorMode() && getTarget() == null && getOwner() instanceof Player owner
                     && owner.isAlive() && !owner.isCreative() && !owner.isSpectator()) setTarget(owner);
             if (isTerrorMode() && terrorExplosionCooldown > 0) terrorExplosionCooldown--;
@@ -163,6 +162,10 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 sayToOwner(param == 0 ? "Vou coletar minérios por perto." : "Vou coletar madeira por perto.");
             }
             case ACTION_BUILD -> buildHouseForOwner(param);
+            case ACTION_SIT -> {
+                setOrderedToSit(!isOrderedToSit());
+                sayToOwner(isOrderedToSit() ? "Vou esperar aqui." : "Estou seguindo você.");
+            }
             default -> { }
         }
     }
@@ -212,14 +215,12 @@ public class ParasitePlayerEntity extends TamableAnimal {
         if (any) sayToOwner("Te entreguei o que coletei.");
     }
 
-    /** Quebra o bloco como se fosse minerado e guarda os drops. */
+    /** Quebra o bloco normalmente: os itens caem no chão para o jogador pegar. */
     public void breakAndCollect(BlockPos pos) {
         if (!(level() instanceof ServerLevel serverLevel)) return;
         BlockState state = serverLevel.getBlockState(pos);
         if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F) return;
-        List<ItemStack> drops = Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), this, ItemStack.EMPTY);
-        serverLevel.destroyBlock(pos, false, this);
-        for (ItemStack drop : drops) addToStash(drop);
+        serverLevel.destroyBlock(pos, true, this);
     }
 
     /** Compatibilidade com o comando de chat "construir casa": casa de madeira. */
@@ -328,15 +329,20 @@ public class ParasitePlayerEntity extends TamableAnimal {
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if (isOwnedBy(player) && !level().isClientSide) {
+        if (isOwnedBy(player)) {
             if (held.is(ModItems.ADAM_SANDLER_PHOTO.get())) {
                 useAdamSandlerPhoto(player, held);
             } else if (held.is(Items.ROTTEN_FLESH) || held.is(Items.SPIDER_EYE)) {
-                if (!player.getAbilities().instabuild) held.shrink(1);
-                changeMood(-8);
-                player.displayClientMessage(Component.literal("Ele parece menos confiante. Humor: " + getMood()), true);
-            } else {
-                setOrderedToSit(!isOrderedToSit());
+                if (!level().isClientSide) {
+                    if (!player.getAbilities().instabuild) held.shrink(1);
+                    changeMood(-8);
+                    player.displayClientMessage(Component.literal("Ele parece menos confiante. Humor: " + getMood()), true);
+                }
+            } else if (level().isClientSide && !isTerrorMode()) {
+                // clique direito abre o menu (o esquerdo continua atacando)
+                int id = getId();
+                net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                        () -> () -> br.codex.parasiteassistant.client.ClientHooks.openMenu(id));
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
