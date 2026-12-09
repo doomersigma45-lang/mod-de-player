@@ -4,6 +4,10 @@ import br.codex.parasiteassistant.ParasiteAssistant;
 import br.codex.parasiteassistant.entity.ModEntities;
 import br.codex.parasiteassistant.entity.ParasitePlayerEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -43,13 +47,20 @@ public class ClientSetup {
         if (fill > 0) graphics.fill(x, y + 21, x + fill, y + 26, color);
     }
 
+    @SubscribeEvent public static void clientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> MenuScreens.register(br.codex.parasiteassistant.menu.ModMenus.PARASITE_INVENTORY.get(), ParasiteInventoryScreen::new));
+    }
+
     @SubscribeEvent public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.PARASITE_PLAYER.get(), ParasitePlayerRenderer::new);
     }
 
     private static class ParasitePlayerRenderer extends HumanoidMobRenderer<ParasitePlayerEntity, PlayerModel<ParasitePlayerEntity>> {
         private static final ResourceLocation TEXTURE = new ResourceLocation(ParasiteAssistant.MODID, "textures/entity/parasite_player.png");
-        ParasitePlayerRenderer(EntityRendererProvider.Context context) { super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F); }
+        ParasitePlayerRenderer(EntityRendererProvider.Context context) { super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+            addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+                    new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
+        }
         @Override public ResourceLocation getTextureLocation(ParasitePlayerEntity entity) { return TEXTURE; }
     }
 }

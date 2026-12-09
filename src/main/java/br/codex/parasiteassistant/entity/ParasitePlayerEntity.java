@@ -51,6 +51,16 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.NetworkHooks;
+import java.util.ArrayList;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
@@ -58,10 +68,20 @@ import java.util.UUID;
 public class ParasitePlayerEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
     private static final int TERROR_THRESHOLD = -30;
-    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3;
+    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3, ACTION_INVENTORY = 4;
     public static final int COLLECT_NONE = 0, COLLECT_ORES = 1, COLLECT_WOOD = 2;
     private int collectMode = COLLECT_NONE;
     private boolean deliverPending;
+    private static final double ARROW_SPEED = 2.6D;
+    private final List<Shot> shots = new ArrayList<>();
+
+    /** Flecha em voo que persegue o alvo até acertar. */
+    private static final class Shot {
+        final AbstractArrow arrow;
+        final LivingEntity target;
+        int age;
+        Shot(AbstractArrow arrow, LivingEntity target) { this.arrow = arrow; this.target = target; }
+    }
     private int giftCooldown;
     private int pickupCooldown;
     private int terrorExplosionCooldown;
@@ -71,7 +91,11 @@ public class ParasitePlayerEntity extends TamableAnimal {
         super(type, level);
         setCustomName(Component.literal("parasite_player"));
         setCustomNameVisible(true);
+        // o que ele veste/segura cai por inteiro quando ele morre
+        for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 2.0F);
     }
+
+    public NonNullList<ItemStack> getStash() { return stash; }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 34.0D)
@@ -83,6 +107,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15D, true));
+        goalSelector.addGoal(0, new BowAttackGoal(this));
         goalSelector.addGoal(2, new DeliverItemsGoal(this));
         goalSelector.addGoal(2, new CollectBlocksGoal(this));
         goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.05D, 5.0F, 2.0F, false));
@@ -100,6 +125,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
         super.tick();
         if (!level().isClientSide) {
             if (giftCooldown > 0) giftCooldown--;
+            if (!shots.isEmpty()) steerShots();
             if (pickupCooldown > 0) pickupCooldown--;
             if (isTerrorMode() && getTarget() == null && getOwner() instanceof Player owner
                     && owner.isAlive() && !owner.isCreative() && !owner.isSpectator()) setTarget(owner);
@@ -169,6 +195,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 sayToOwner(param == 0 ? "Vou coletar minérios por perto." : "Vou coletar madeira por perto.");
             }
             case ACTION_BUILD -> buildHouseForOwner(param);
+            case ACTION_INVENTORY -> openInventory(player);
             case ACTION_SIT -> {
                 setOrderedToSit(!isOrderedToSit());
                 sayToOwner(isOrderedToSit() ? "Vou esperar aqui." : "Estou seguindo você.");
@@ -181,6 +208,54 @@ public class ParasitePlayerEntity extends TamableAnimal {
         collectMode = COLLECT_NONE;
         sayToOwner(message);
         requestDelivery();
+    }
+
+    private void openInventory(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return;
+        int id = getId();
+        NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
+                (windowId, inventory, p) -> new br.codex.parasiteassistant.menu.ParasiteInventoryMenu(windowId, inventory, new ParasiteContainer(this)),
+                Component.literal("parasite_player")), buf -> buf.writeVarInt(id));
+    }
+
+    /** Atira uma flecha que persegue o alvo (acerto garantido) e é sempre crítica. */
+    public void fireBowAt(LivingEntity target) {
+        if (level().isClientSide) return;
+        ItemStack bow = getMainHandItem();
+        Arrow arrow = new Arrow(level(), this);
+        int power = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.POWER_ARROWS, bow);
+        if (power > 0) arrow.setBaseDamage(arrow.getBaseDamage() + power * 0.5D + 0.5D);
+        int punch = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.PUNCH_ARROWS, bow);
+        if (punch > 0) arrow.setKnockback(punch);
+        if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FLAMING_ARROWS, bow) > 0) arrow.setSecondsOnFire(100);
+        arrow.setCritArrow(true);
+        arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+        Vec3 aim = target.getBoundingBox().getCenter().subtract(arrow.position());
+        arrow.shoot(aim.x, aim.y, aim.z, (float) ARROW_SPEED, 0.0F);
+        arrow.setNoGravity(true);
+        playSound(net.minecraft.sounds.SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (getRandom().nextFloat() * 0.4F + 0.8F));
+        swing(InteractionHand.MAIN_HAND);
+        level().addFreshEntity(arrow);
+        shots.add(new Shot(arrow, target));
+    }
+
+    private void steerShots() {
+        shots.removeIf(shot -> {
+            if (++shot.age > 80 || shot.arrow.isRemoved() || !shot.target.isAlive()) return true;
+            Vec3 to = shot.target.getBoundingBox().getCenter().subtract(shot.arrow.position());
+            double len = to.length();
+            if (len > 1.0E-4D) shot.arrow.setDeltaMovement(to.scale(ARROW_SPEED / len));
+            return false;
+        });
+    }
+
+    @Override protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        for (int i = 0; i < stash.size(); i++) {
+            if (stash.get(i).isEmpty()) continue;
+            spawnAtLocation(stash.get(i));
+            stash.set(i, ItemStack.EMPTY);
+        }
     }
 
     public boolean isDeliverPending() { return deliverPending; }

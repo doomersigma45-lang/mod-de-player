@@ -53,8 +53,9 @@ public class ParasiteMenuScreen extends Screen {
                 });
                 add("2. Coletar", 1, b -> go(Page.COLLECT));
                 add("3. Construir casa", 2, b -> go(Page.HOUSE));
-                add("Sentar / voltar a seguir", 3, b -> { send(ParasitePlayerEntity.ACTION_SIT, 0); onClose(); });
-                add("Fechar", 4, b -> onClose());
+                add("Inventário (armas, armaduras)", 3, b -> { send(ParasitePlayerEntity.ACTION_INVENTORY, 0); onClose(); });
+                add("Sentar / voltar a seguir", 4, b -> { send(ParasitePlayerEntity.ACTION_SIT, 0); onClose(); });
+                add("Fechar", 5, b -> onClose());
             }
             case COLLECT -> {
                 add("Coletar minérios", 0, b -> { send(ParasitePlayerEntity.ACTION_COLLECT, 0); onClose(); });

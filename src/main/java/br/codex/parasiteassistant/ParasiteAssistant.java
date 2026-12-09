@@ -13,6 +13,7 @@ public class ParasiteAssistant {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         br.codex.parasiteassistant.network.ModNetwork.register();
         ModEntities.ENTITY_TYPES.register(bus);
+        br.codex.parasiteassistant.menu.ModMenus.MENUS.register(bus);
         br.codex.parasiteassistant.entity.ModItems.ITEMS.register(bus);
     }
 }
