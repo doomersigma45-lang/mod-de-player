@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "item": "minecraft:gold_block" }
+  ],
+  "result": { "item": "parasiteassistant:adam_sandler_photo", "count": 1 }
+}

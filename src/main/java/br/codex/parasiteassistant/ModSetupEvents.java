@@ -36,6 +36,7 @@ class ModSetupEvents {
 class GameplayEvents {
     private static final String ASSISTANT_ACTIVE = "parasiteassistant_active";
     private static final String ASSISTANT_MOOD = "parasiteassistant_mood";
+    private static final String ASSISTANT_INVENTORY = "parasiteassistant_inventory";
     private static final String ASSISTANT_RESPAWN_AT = "parasiteassistant_respawn_at";
 
     /** Dados que sobrevivem à morte do jogador (o Forge só copia a tag PlayerPersisted no respawn). */
@@ -86,6 +87,10 @@ class GameplayEvents {
         assistant.tame(player);
         assistant.setOwnerUUID(player.getUUID());
         assistant.setMoodFromSave(data.contains(ASSISTANT_MOOD) ? data.getInt(ASSISTANT_MOOD) : 70);
+        if (data.contains(ASSISTANT_INVENTORY, 10)) { // devolve o que ele tinha antes de morrer
+            assistant.loadInventoryTag(data.getCompound(ASSISTANT_INVENTORY));
+            data.remove(ASSISTANT_INVENTORY);
+        }
         assistant.setPos(player.getX() + 1.0D, player.getY(), player.getZ() + 1.0D);
         assistant.setPersistenceRequired();
         if (player.serverLevel().addFreshEntity(assistant)) {
@@ -105,6 +110,8 @@ class GameplayEvents {
         net.minecraft.nbt.CompoundTag data = data(owner);
         data.putInt(ASSISTANT_MOOD, assistant.getMood());
         data.putBoolean(ASSISTANT_ACTIVE, false);
+        data.put(ASSISTANT_INVENTORY, assistant.saveInventoryTag()); // mantém os itens ao morrer
+        assistant.clearInventory();
         data.putLong(ASSISTANT_RESPAWN_AT, owner.serverLevel().getGameTime() + 100L);
     }
 
@@ -136,6 +143,8 @@ class GameplayEvents {
     }
 
     @SubscribeEvent static void hurt(LivingHurtEvent event) {
+        // O parasite_player recebe 15% a menos de dano
+        if (event.getEntity() instanceof ParasitePlayerEntity) event.setAmount(event.getAmount() * 0.85F);
         // Dano de um jogador no parasite_player: -4 de humor
         if (event.getEntity() instanceof ParasitePlayerEntity assistant
                 && event.getSource().getEntity() instanceof Player

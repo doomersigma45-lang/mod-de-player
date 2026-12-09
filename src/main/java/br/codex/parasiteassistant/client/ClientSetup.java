@@ -3,7 +3,14 @@ package br.codex.parasiteassistant.client;
 import br.codex.parasiteassistant.ParasiteAssistant;
 import br.codex.parasiteassistant.entity.ModEntities;
 import br.codex.parasiteassistant.entity.ParasitePlayerEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BeaconRenderer;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
@@ -62,6 +69,32 @@ public class ClientSetup {
                     new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
         }
         @Override public ResourceLocation getTextureLocation(ParasitePlayerEntity entity) { return TEXTURE; }
+
+        @Override public boolean shouldRender(ParasitePlayerEntity entity, Frustum frustum, double x, double y, double z) {
+            return entity.getLaserTarget() >= 0 || super.shouldRender(entity, frustum, x, y, z);
+        }
+
+        /** Laser: o feixe de luz do beacon (mesma textura) apontado do assistente até o alvo. */
+        @Override public void render(ParasitePlayerEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+            super.render(entity, yaw, partialTick, pose, buffers, light);
+            int id = entity.getLaserTarget();
+            if (id < 0) return;
+            Entity target = entity.level().getEntity(id);
+            if (target == null) return;
+            double originHeight = entity.getEyeHeight() * 0.85D;
+            Vec3 from = entity.getPosition(partialTick).add(0.0D, originHeight, 0.0D);
+            Vec3 to = target.getPosition(partialTick).add(0.0D, target.getBbHeight() * 0.5D, 0.0D);
+            Vec3 diff = to.subtract(from);
+            double length = diff.length();
+            if (length < 0.1D) return;
+            Vec3 dir = diff.scale(1.0D / length);
+            pose.pushPose();
+            pose.translate(0.0D, originHeight, 0.0D);
+            pose.mulPose(new Quaternionf().rotationTo(0.0F, 1.0F, 0.0F, (float) dir.x, (float) dir.y, (float) dir.z));
+            BeaconRenderer.renderBeaconBeam(pose, buffers, BeaconRenderer.BEAM_LOCATION, partialTick, 1.0F,
+                    entity.level().getGameTime(), 0, (int) Math.ceil(length), new float[] {1.0F, 0.25F, 0.25F}, 0.12F, 0.2F);
+            pose.popPose();
+        }
     }
 }
 

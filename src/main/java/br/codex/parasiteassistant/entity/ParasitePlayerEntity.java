@@ -61,6 +61,14 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
 import java.util.ArrayList;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.tags.DamageTypeTags;
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
@@ -68,10 +76,13 @@ import java.util.UUID;
 public class ParasitePlayerEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
     private static final int TERROR_THRESHOLD = -30;
-    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3, ACTION_INVENTORY = 4;
+    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3, ACTION_INVENTORY = 4, ACTION_REST = 5;
     public static final int COLLECT_NONE = 0, COLLECT_ORES = 1, COLLECT_WOOD = 2;
     private int collectMode = COLLECT_NONE;
     private boolean deliverPending;
+    private boolean resting;
+    private final ParasiteCombat combat = new ParasiteCombat(this);
+    private static final EntityDataAccessor<Integer> LASER_TARGET = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
     private static final double ARROW_SPEED = 2.6D;
     private final List<Shot> shots = new ArrayList<>();
 
@@ -98,16 +109,23 @@ public class ParasitePlayerEntity extends TamableAnimal {
     public NonNullList<ItemStack> getStash() { return stash; }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 34.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.30D).add(Attributes.ATTACK_DAMAGE, 6.0D)
-                .add(Attributes.FOLLOW_RANGE, 28.0D).add(Attributes.ARMOR, 5.0D);
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 550.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.30D).add(Attributes.ATTACK_DAMAGE, 45.0D)
+                .add(Attributes.FOLLOW_RANGE, 32.0D).add(Attributes.ARMOR, 5.0D);
     }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); entityData.define(LASER_TARGET, -1); }
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15D, true));
+        if (getNavigation() instanceof GroundPathNavigation ground) {
+            ground.setCanOpenDoors(true);
+            ground.setCanFloat(true);
+        }
+        setPathfindingMalus(net.minecraft.world.level.pathfinder.BlockPathTypes.WATER, 0.0F);
+        goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(0, new BowAttackGoal(this));
+        goalSelector.addGoal(4, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new DeliverItemsGoal(this));
         goalSelector.addGoal(2, new CollectBlocksGoal(this));
         goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.05D, 5.0F, 2.0F, false));
@@ -127,6 +145,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
         if (!level().isClientSide) {
             if (giftCooldown > 0) giftCooldown--;
             if (!shots.isEmpty()) steerShots();
+            combat.tick();
+            if (resting) tickResting();
             if (pickupCooldown > 0) pickupCooldown--;
             if (isTerrorMode() && getTarget() == null && getOwner() instanceof Player owner
                     && owner.isAlive() && !owner.isCreative() && !owner.isSpectator()) setTarget(owner);
@@ -197,7 +217,9 @@ public class ParasitePlayerEntity extends TamableAnimal {
             }
             case ACTION_BUILD -> buildHouseForOwner(param);
             case ACTION_INVENTORY -> openInventory(player);
+            case ACTION_REST -> toggleRest();
             case ACTION_SIT -> {
+                resting = false;
                 setOrderedToSit(!isOrderedToSit());
                 sayToOwner(isOrderedToSit() ? "Vou esperar aqui." : "Estou seguindo você.");
             }
@@ -271,6 +293,79 @@ public class ParasitePlayerEntity extends TamableAnimal {
             stash.set(i, ItemStack.EMPTY);
         }
     }
+
+    public int getLaserTarget() { return entityData.get(LASER_TARGET); }
+    public void setLaserTarget(int id) { entityData.set(LASER_TARGET, id); }
+
+    private void eat(Player player, ItemStack held) {
+        if (level().isClientSide) return;
+        FoodProperties food = held.getItem().getFoodProperties();
+        if (food == null) return;
+        if (!player.getAbilities().instabuild) held.shrink(1);
+        heal(food.getNutrition() * 5.0F);
+        playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
+        changeMood(7);
+        player.displayClientMessage(Component.literal("Ele comeu e gostou! +7 de humor. Humor: " + getMood()), true);
+    }
+
+    private void toggleRest() {
+        if (resting) {
+            resting = false;
+            setOrderedToSit(false);
+            sayToOwner("Descansei o suficiente. Vamos!");
+        } else {
+            resting = true;
+            setOrderedToSit(true);
+            setTarget(null);
+            sayToOwner("Vou descansar um pouco (recupero vida e humor).");
+        }
+    }
+
+    private void tickResting() {
+        if (getTarget() != null || !isOrderedToSit()) { resting = false; return; }
+        if (tickCount % 20 == 0) heal(getMaxHealth() * 0.02F);
+        if (tickCount % 100 == 0 && getMood() < 100) changeMood(1);
+    }
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        if (resting) {
+            resting = false;
+            setOrderedToSit(false);
+        }
+        return super.hurt(source, amount);
+    }
+
+    /** Imune a projéteis. */
+    @Override public boolean isInvulnerableTo(DamageSource source) {
+        return source.is(DamageTypeTags.IS_PROJECTILE) || super.isInvulnerableTo(source);
+    }
+
+    /** Imune a veneno. */
+    @Override public boolean canBeAffected(MobEffectInstance effect) {
+        return effect.getEffect() != MobEffects.POISON && super.canBeAffected(effect);
+    }
+
+    /** Sabe nadar: não se afoga. */
+    @Override public boolean canBreatheUnderwater() { return true; }
+
+    /** Guarda armadura, mãos e estoque (usado para manter os itens quando ele morre). */
+    public CompoundTag saveInventoryTag() {
+        NonNullList<ItemStack> all = NonNullList.withSize(ParasiteContainer.SIZE, ItemStack.EMPTY);
+        ParasiteContainer container = new ParasiteContainer(this);
+        for (int i = 0; i < ParasiteContainer.SIZE; i++) all.set(i, container.getItem(i).copy());
+        CompoundTag tag = new CompoundTag();
+        ContainerHelper.saveAllItems(tag, all);
+        return tag;
+    }
+
+    public void loadInventoryTag(CompoundTag tag) {
+        NonNullList<ItemStack> all = NonNullList.withSize(ParasiteContainer.SIZE, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(tag, all);
+        ParasiteContainer container = new ParasiteContainer(this);
+        for (int i = 0; i < ParasiteContainer.SIZE; i++) container.setItem(i, all.get(i));
+    }
+
+    public void clearInventory() { new ParasiteContainer(this).clearContent(); }
 
     public boolean isDeliverPending() { return deliverPending; }
     public void clearDeliverPending() { deliverPending = false; }
@@ -491,6 +586,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
                     changeMood(-8);
                     player.displayClientMessage(Component.literal("Ele parece menos confiante. Humor: " + getMood()), true);
                 }
+            } else if (held.isEdible()) {
+                eat(player, held);
             } else if (level().isClientSide && !isTerrorMode()) {
                 // clique direito abre o menu (o esquerdo continua atacando)
                 int id = getId();
@@ -561,12 +658,19 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); ContainerHelper.saveAllItems(tag, stash);
+        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); ContainerHelper.saveAllItems(tag, stash);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Mood")) setMoodFromSave(tag.getInt("Mood"));
-        giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); deliverPending = tag.getBoolean("DeliverPending"); ContainerHelper.loadAllItems(tag, stash);
+        giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); deliverPending = tag.getBoolean("DeliverPending");
+        if (!tag.getBoolean("StatsV2")) { // assistente de versão antiga: aplica os novos atributos
+            AttributeInstance health = getAttribute(Attributes.MAX_HEALTH);
+            if (health != null) health.setBaseValue(550.0D);
+            AttributeInstance damage = getAttribute(Attributes.ATTACK_DAMAGE);
+            if (damage != null) damage.setBaseValue(45.0D);
+            setHealth(getMaxHealth());
+        } ContainerHelper.loadAllItems(tag, stash);
     }
 
     @Override public boolean canAttack(LivingEntity target) {

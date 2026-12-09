@@ -39,7 +39,7 @@ public class ParasiteMenuScreen extends Screen {
     private void add(String text, int row, Button.OnPress onPress) {
         int w = 220;
         addRenderableWidget(Button.builder(Component.literal(text), onPress)
-                .bounds(width / 2 - w / 2, height / 2 - 36 + row * 26, w, 20).build());
+                .bounds(width / 2 - w / 2, height / 2 - 52 + row * 22, w, 20).build());
     }
 
     @Override protected void init() {
@@ -54,8 +54,9 @@ public class ParasiteMenuScreen extends Screen {
                 add("2. Coletar", 1, b -> go(Page.COLLECT));
                 add("3. Construir casa", 2, b -> go(Page.HOUSE));
                 add("Inventário (armas, armaduras)", 3, b -> { send(ParasitePlayerEntity.ACTION_INVENTORY, 0); onClose(); });
-                add("Sentar / voltar a seguir", 4, b -> { send(ParasitePlayerEntity.ACTION_SIT, 0); onClose(); });
-                add("Fechar", 5, b -> onClose());
+                add("Descansar (recupera vida e humor)", 4, b -> { send(ParasitePlayerEntity.ACTION_REST, 0); onClose(); });
+                add("Sentar / voltar a seguir", 5, b -> { send(ParasitePlayerEntity.ACTION_SIT, 0); onClose(); });
+                add("Fechar", 6, b -> onClose());
             }
             case COLLECT -> {
                 add("Coletar minérios", 0, b -> { send(ParasitePlayerEntity.ACTION_COLLECT, 0); onClose(); });
@@ -74,8 +75,8 @@ public class ParasiteMenuScreen extends Screen {
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         ParasitePlayerEntity a = assistant();
-        graphics.drawCenteredString(font, title, width / 2, height / 2 - 70, 0xFFFFFF);
-        if (a != null) graphics.drawCenteredString(font, "Humor: " + a.getMood(), width / 2, height / 2 - 56, 0xBBBBBB);
+        graphics.drawCenteredString(font, title, width / 2, height / 2 - 80, 0xFFFFFF);
+        if (a != null) graphics.drawCenteredString(font, "Humor: " + a.getMood(), width / 2, height / 2 - 66, 0xBBBBBB);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
