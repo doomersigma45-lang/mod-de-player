@@ -711,7 +711,11 @@
     225,
     0
    ],
-   "scale": 0.6
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
   },
   "fixed": {
    "rotation": [
@@ -719,10 +723,18 @@
     90,
     0
    ],
-   "scale": 0.6
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
   },
   "ground": {
-   "scale": 0.5
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
   },
   "thirdperson_righthand": {
    "rotation": [
@@ -735,7 +747,11 @@
     3,
     0
    ],
-   "scale": 0.5
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
   },
   "firstperson_righthand": {
    "rotation": [
@@ -743,7 +759,11 @@
     90,
     0
    ],
-   "scale": 0.5
+   "scale": [
+    0.5,
+    0.5,
+    0.5
+   ]
   }
  }
 }
