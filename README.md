@@ -27,6 +27,8 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 2. **Coletar**: escolha minérios ou madeira. Ele procura perto de você, quebra os blocos e guarda os itens. Quando termina (ou enche), leva tudo até um baú ou barril num raio de 16 blocos; sem baú, larga os itens aos seus pés.
 3. **Construir casa**: casa de terra ou casa de madeira (base de pedra, porta, teto de tronco com cerca).
 
+- **Conversar**: no menu, escolha uma de 7 perguntas (ator favorito, origem do nome, série, por que é poderoso, animação, pillagers, villager favorito) e ele responde no chat. A janela fica aberta para você fazer outra pergunta.
+
 ## Inventário e arco
 
 - No menu (clique direito), **Inventário** abre uma tela com 4 slots de armadura, mão principal, mão secundária e o estoque (9 slots). O que ele veste aparece no corpo, a armadura conta como defesa e as armas dão dano. Ele mantém tudo (armadura, mãos e estoque) quando morre e volta com os itens.
@@ -50,7 +52,7 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.8.3.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.9.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

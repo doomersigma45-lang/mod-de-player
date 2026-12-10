@@ -76,7 +76,27 @@ import java.util.UUID;
 public class ParasitePlayerEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
     private static final int TERROR_THRESHOLD = -30;
-    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3, ACTION_INVENTORY = 4, ACTION_REST = 5;
+    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3, ACTION_INVENTORY = 4, ACTION_REST = 5, ACTION_TALK = 6;
+
+    /** Perguntas do menu "Conversar" (índice = param) e as respostas do assistente. */
+    public static final String[] QUESTIONS = {
+            "Qual seu ator favorito?",
+            "De onde você veio e por que tem esse nome?",
+            "Qual sua série favorita?",
+            "Por que você é tão poderoso?",
+            "Qual sua animação favorita?",
+            "Por que você odeia os pillagers?",
+            "Qual seu villager favorito?"
+    };
+    public static final String[] ANSWERS = {
+            "Adam Sandler, acho os filmes dele engraçados.",
+            "Vim de um mod de parasitas da versão 1.12.2. Eu servi de base para a versão parasitada do player, por isso tenho esse nome.",
+            "The Boys. Gosto do conceito e me identifico com o Homelander.",
+            "Para poder te proteger de qualquer ameaça.",
+            "Rick and Morty ou Helluva Boss.",
+            "Eles machucam os aldeões, e isso me irrita.",
+            "O vendedor ambulante, gosto das roupas dele."
+    };
     public static final int COLLECT_NONE = 0, COLLECT_ORES = 1, COLLECT_WOOD = 2;
     private int collectMode = COLLECT_NONE;
     private boolean deliverPending;
@@ -223,6 +243,9 @@ public class ParasitePlayerEntity extends TamableAnimal {
             case ACTION_BUILD -> buildHouseForOwner(param);
             case ACTION_INVENTORY -> openInventory(player);
             case ACTION_REST -> toggleRest();
+            case ACTION_TALK -> {
+                if (param >= 0 && param < ANSWERS.length) sayToOwner(ANSWERS[param]);
+            }
             case ACTION_SIT -> {
                 resting = false;
                 setOrderedToSit(!isOrderedToSit());
