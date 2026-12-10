@@ -1,4 +1,9 @@
 {
   "item.parasiteassistant.adam_sandler_photo": "Adam Sandler Photo",
-  "entity.parasiteassistant.parasite_player": "parasite_player"
+  "entity.parasiteassistant.parasite_player": "parasite_player",
+  "block.parasiteassistant.tv": "TV",
+  "item.parasiteassistant.tv_remote": "TV Remote",
+  "message.parasiteassistant.tv_on": "TV on",
+  "message.parasiteassistant.tv_off": "TV off",
+  "message.parasiteassistant.tv_none": "No TV nearby"
 }

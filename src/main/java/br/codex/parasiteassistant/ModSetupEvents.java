@@ -24,6 +24,8 @@ class ModSetupEvents {
     @SubscribeEvent static void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(ModItems.ADAM_SANDLER_PHOTO);
+            event.accept(br.codex.parasiteassistant.block.ModBlocks.TV_ITEM);
+            event.accept(ModItems.TV_REMOTE);
         }
     }
 

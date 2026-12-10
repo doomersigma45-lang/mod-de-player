@@ -14,6 +14,11 @@ Mod Forge para Minecraft 1.20.1, compilado para Forge 47.4.28 e Java 17. Não pr
 - O item **Adam Sandler Photo** usa a imagem fornecida. Clique com ele no assistente para acalmá-lo e recuperar 35 pontos de humor.
 - No chat, mencione `parasite_player` e diga `construir casa` para pedir uma casinha de madeira. Ele também responde a pedidos de humor, seguir, esperar e cumprimentos.
 
+## TV e controle
+
+- **TV** (bloco, modelo do Blockbench incluído): dá **+3 de humor** ao assistente a cada 2 minutos, se ele estiver a até 24 blocos e a TV estiver ligada. Não funciona em humor -100 (travado). Receita: ferro ferro ferro / ferro vidro ferro / ferro pó de redstone ferro.
+- **Controle da TV**: clique numa TV para ligar/desligar; clicando no ar liga/desliga a TV mais próxima (16 blocos). Receita: lingote de ferro + pó de redstone + botão de pedra (sem forma).
+
 ## Menu do parasite_player
 
 Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o menu. O botão esquerdo continua atacando normalmente. No modo terror o menu não abre (use a foto do Adam Sandler).
@@ -45,7 +50,7 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.7.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.8.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

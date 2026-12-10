@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=east,on=true": {
+      "model": "parasiteassistant:block/tv",
+      "y": 0
+    },
+    "facing=east,on=false": {
+      "model": "parasiteassistant:block/tv",
+      "y": 0
+    },
+    "facing=south,on=true": {
+      "model": "parasiteassistant:block/tv",
+      "y": 90
+    },
+    "facing=south,on=false": {
+      "model": "parasiteassistant:block/tv",
+      "y": 90
+    },
+    "facing=west,on=true": {
+      "model": "parasiteassistant:block/tv",
+      "y": 180
+    },
+    "facing=west,on=false": {
+      "model": "parasiteassistant:block/tv",
+      "y": 180
+    },
+    "facing=north,on=true": {
+      "model": "parasiteassistant:block/tv",
+      "y": 270
+    },
+    "facing=north,on=false": {
+      "model": "parasiteassistant:block/tv",
+      "y": 270
+    }
+  }
+}
