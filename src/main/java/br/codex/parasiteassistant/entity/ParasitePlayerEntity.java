@@ -147,8 +147,14 @@ public class ParasitePlayerEntity extends TamableAnimal {
             combat.tick();
             if (resting) tickResting();
             if (pickupCooldown > 0) pickupCooldown--;
-            if (isTerrorMode() && getTarget() == null && getOwner() instanceof Player owner
+            LivingEntity current = getTarget();
+            if (current != null && (!current.isAlive() || current.isRemoved())) { // alvo morto/antigo (ex.: jogador que morreu)
+                setTarget(null);
+                current = null;
+            }
+            if (isTerrorMode() && current == null && getOwner() instanceof Player owner
                     && owner.isAlive() && !owner.isCreative() && !owner.isSpectator()) setTarget(owner);
+            if (tickCount % 100 == 7 && getOwner() instanceof ServerPlayer snapshotOwner) syncWithOwner(snapshotOwner);
             if (isTerrorMode() && terrorExplosionCooldown > 0) terrorExplosionCooldown--;
             if (isTerrorMode() && terrorExplosionCooldown == 0 && getOwner() instanceof ServerPlayer owner
                     && distanceToSqr(owner) < 576.0D) {
@@ -362,6 +368,19 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     public void clearInventory() { new ParasiteContainer(this).clearContent(); }
+
+    /** Registra este como o assistente do jogador e guarda um backup dos itens; duplicatas/restos se apagam. */
+    private void syncWithOwner(ServerPlayer owner) {
+        CompoundTag data = br.codex.parasiteassistant.AssistantData.of(owner);
+        String mine = getUUID().toString();
+        String registered = data.getString(br.codex.parasiteassistant.AssistantData.UUID_KEY);
+        if (!registered.isEmpty() && !registered.equals(mine)) {
+            discard();
+            return;
+        }
+        data.putString(br.codex.parasiteassistant.AssistantData.UUID_KEY, mine);
+        data.put(br.codex.parasiteassistant.AssistantData.INVENTORY, saveInventoryTag());
+    }
 
     public boolean isDeliverPending() { return deliverPending; }
     public void clearDeliverPending() { deliverPending = false; }

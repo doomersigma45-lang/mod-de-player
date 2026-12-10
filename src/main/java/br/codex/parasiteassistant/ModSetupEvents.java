@@ -39,33 +39,44 @@ class GameplayEvents {
     private static final String ASSISTANT_INVENTORY = "parasiteassistant_inventory";
     private static final String ASSISTANT_RESPAWN_AT = "parasiteassistant_respawn_at";
 
-    /** Dados que sobrevivem à morte do jogador (o Forge só copia a tag PlayerPersisted no respawn). */
-    private static net.minecraft.nbt.CompoundTag data(ServerPlayer player) {
-        net.minecraft.nbt.CompoundTag root = player.getPersistentData();
-        if (!root.contains(Player.PERSISTED_NBT_TAG, 10)) root.put(Player.PERSISTED_NBT_TAG, new net.minecraft.nbt.CompoundTag());
-        net.minecraft.nbt.CompoundTag data = root.getCompound(Player.PERSISTED_NBT_TAG);
-        // migra saves antigos, onde os valores ficavam direto na raiz
-        if (!data.contains(ASSISTANT_ACTIVE) && root.contains(ASSISTANT_ACTIVE)) {
-            data.putBoolean(ASSISTANT_ACTIVE, root.getBoolean(ASSISTANT_ACTIVE));
-            data.putLong(ASSISTANT_RESPAWN_AT, root.getLong(ASSISTANT_RESPAWN_AT));
-            if (root.contains(ASSISTANT_MOOD)) data.putInt(ASSISTANT_MOOD, root.getInt(ASSISTANT_MOOD));
-        }
-        return data;
-    }
+    private static net.minecraft.nbt.CompoundTag data(ServerPlayer player) { return AssistantData.of(player); }
 
     /** O assistente aparece assim que o jogador entra no mundo (e só nesse momento, não ao renascer). */
     @SubscribeEvent static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) ensureAssistant(player);
     }
 
-    /** Quando o jogador renasce NÃO nasce outro assistente; o que já existe só é trazido para perto dele. */
+    /**
+     * Quando o jogador renasce, o assistente que já existe é trazido até ele (mesmo de outra dimensão).
+     * Só se o antigo não estiver carregado (ficou longe) é criado um novo, com o humor e os itens salvos;
+     * o antigo se apaga sozinho quando carregar.
+     */
     @SubscribeEvent static void playerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        for (ParasitePlayerEntity assistant : player.serverLevel().getEntitiesOfClass(ParasitePlayerEntity.class,
-                new net.minecraft.world.phys.AABB(player.blockPosition()).inflate(256.0D), mob -> mob.isOwnedBy(player))) {
-            assistant.moveTo(player.getX() + 1.0D, player.getY(), player.getZ() + 1.0D, assistant.getYRot(), assistant.getXRot());
-            assistant.getNavigation().stop();
+        ParasitePlayerEntity assistant = findAssistant(player);
+        if (assistant == null) {
+            data(player).putBoolean(AssistantData.ACTIVE, false);
+            ensureAssistant(player);
+            return;
         }
+        if (assistant.level() != player.serverLevel()) {
+            net.minecraft.world.entity.Entity moved = assistant.changeDimension(player.serverLevel());
+            if (!(moved instanceof ParasitePlayerEntity movedAssistant)) return;
+            assistant = movedAssistant;
+        }
+        assistant.moveTo(player.getX() + 1.0D, player.getY(), player.getZ() + 1.0D, assistant.getYRot(), assistant.getXRot());
+        assistant.getNavigation().stop();
+        assistant.setTarget(assistant.isTerrorMode() ? player : null);
+    }
+
+    private static ParasitePlayerEntity findAssistant(ServerPlayer player) {
+        for (net.minecraft.server.level.ServerLevel level : player.server.getAllLevels()) {
+            for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
+                if (entity instanceof ParasitePlayerEntity a && a.isAlive() && !a.isRemoved()
+                        && player.getUUID().equals(a.getOwnerUUID())) return a;
+            }
+        }
+        return null;
     }
 
     // Só repõe o assistente se ELE morreu (não por causa do jogador renascer).
@@ -95,6 +106,7 @@ class GameplayEvents {
         assistant.setPersistenceRequired();
         if (player.serverLevel().addFreshEntity(assistant)) {
             data.putBoolean(ASSISTANT_ACTIVE, true);
+            data.putString(AssistantData.UUID_KEY, assistant.getUUID().toString());
             data.putLong(ASSISTANT_RESPAWN_AT, 0L);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("parasite_player apareceu para acompanhar você."));
         }
