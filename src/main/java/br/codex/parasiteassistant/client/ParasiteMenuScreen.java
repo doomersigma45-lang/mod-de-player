@@ -68,7 +68,7 @@ public class ParasiteMenuScreen extends Screen {
             case TALK -> {
                 for (int i = 0; i < ParasitePlayerEntity.QUESTIONS.length; i++) {
                     final int q = i;
-                    add((i + 1) + ". " + ParasitePlayerEntity.QUESTIONS[i], i, b -> send(ParasitePlayerEntity.ACTION_TALK, q));
+                    add((i + 1) + ". " + ParasitePlayerEntity.QUESTIONS[i], i, b -> { send(ParasitePlayerEntity.ACTION_TALK, q); onClose(); });
                 }
                 add("Voltar", ParasitePlayerEntity.QUESTIONS.length, b -> go(Page.MAIN));
             }

@@ -31,6 +31,8 @@ public class ParasiteCombat {
     private int stillTicks;
     private boolean grabbing;
     private Vec3 last;
+    /** Blocos que ele mesmo colocou (posição -> tick): não quebra de volta por um tempo. */
+    private final java.util.Map<BlockPos, Long> placed = new java.util.HashMap<>();
 
     public ParasiteCombat(ParasitePlayerEntity mob) { this.mob = mob; }
 
@@ -121,7 +123,7 @@ public class ParasiteCombat {
         BlockPos front = feet.relative(facing);
 
         // TNT: só quando uma parede grossa (ou que não cede) impede de chegar no oponente
-        if (tntCooldown <= 0 && blocked && (breakable(level, front) || breakable(level, front.above()))) {
+        if (tntCooldown <= 0 && blocked && ((!isOwnBlock(level, front) && breakable(level, front)) || (!isOwnBlock(level, front.above()) && breakable(level, front.above())))) {
             BlockPos behind = front.relative(facing);
             boolean thick = breakable(level, behind) || breakable(level, behind.above());
             if (((thick && stillTicks >= 30) || stillTicks >= 80) && throwTnt(level, target, facing, front)) {
@@ -133,7 +135,7 @@ public class ParasiteCombat {
             BlockPos[] candidates = {front, front.above(), feet.above(2)};
             for (int i = 0; i < candidates.length; i++) {
                 if (i == 2 ? !targetAbove : !blocked) continue;
-                if (breakable(level, candidates[i])) {
+                if (!isOwnBlock(level, candidates[i]) && breakable(level, candidates[i])) {
                     level.destroyBlock(candidates[i], true, mob);
                     breakCooldown = 10;
                     return;
@@ -175,8 +177,15 @@ public class ParasiteCombat {
     private void place(Level level, BlockPos pos) {
         BlockState block = Blocks.COBBLESTONE.defaultBlockState();
         level.setBlock(pos, block, 3);
+        placed.put(pos.immutable(), level.getGameTime());
         level.playSound(null, pos, block.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
         placeCooldown = 8;
+    }
+
+    private boolean isOwnBlock(Level level, BlockPos pos) {
+        long now = level.getGameTime();
+        placed.values().removeIf(t -> now - t > 1200L);
+        return placed.containsKey(pos);
     }
 
     private static boolean breakable(Level level, BlockPos pos) {
