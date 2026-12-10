@@ -94,7 +94,10 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
     private int giftCooldown;
     private int pickupCooldown;
-    private int terrorExplosionCooldown;
+    private static final int TIRED_START = 12000;      // 10 min sem descansar
+    private static final int COMPLAIN_EVERY = 600;     // reclama a cada 30 s depois disso
+    private int tiredTicks;
+    private int complaints;
     private final NonNullList<ItemStack> stash = NonNullList.withSize(9, ItemStack.EMPTY);
 
     public ParasitePlayerEntity(EntityType<? extends TamableAnimal> type, Level level) {
@@ -135,6 +138,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
                 target -> !isTerrorMode() && getOwner() != null && target.distanceToSqr(getOwner()) < 576.0D));
         targetSelector.addGoal(2, new net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal(this));
+        // pillagers e variantes (vindicator, evoker, illusioner, ravager, witch): sempre os enfrenta
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.raid.Raider.class, 10, true, false, raider -> true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
                 target -> isTerrorMode()));
     }
@@ -155,13 +160,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (isTerrorMode() && current == null && getOwner() instanceof Player owner
                     && owner.isAlive() && !owner.isCreative() && !owner.isSpectator()) setTarget(owner);
             if (tickCount % 100 == 7 && getOwner() instanceof ServerPlayer snapshotOwner) syncWithOwner(snapshotOwner);
-            if (isTerrorMode() && terrorExplosionCooldown > 0) terrorExplosionCooldown--;
-            if (isTerrorMode() && terrorExplosionCooldown == 0 && getOwner() instanceof ServerPlayer owner
-                    && distanceToSqr(owner) < 576.0D) {
-                level().explode(this, owner.getX() + 2.0D, owner.getY(), owner.getZ(), 2.5F, Level.ExplosionInteraction.BLOCK);
-                terrorExplosionCooldown = 600;
-                owner.sendSystemMessage(Component.literal("parasite_player está destruindo blocos por perto!"));
-            }
+            if (tickCount % 20 == 3) provokeRaiders();
+            tickTiredness();
         }
         if (!level().isClientSide && isTerrorMode() && tickCount % 100 == 0) {
             level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT,
@@ -174,6 +174,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
     public void setMoodFromSave(int mood) { entityData.set(MOOD, Math.max(-100, Math.min(100, mood))); }
     public void changeMood(int amount) {
         if (level().isClientSide) return;
+        if (amount > 0 && getMood() <= -100) return; // em -100 o humor não aumenta mais
         boolean wasTerror = isTerrorMode();
         setMoodFromSave(getMood() + amount);
         if (getOwner() instanceof ServerPlayer owner) {
@@ -182,7 +183,6 @@ public class ParasitePlayerEntity extends TamableAnimal {
             root.getCompound(Player.PERSISTED_NBT_TAG).putInt("parasiteassistant_mood", getMood());
             if (wasTerror && !isTerrorMode() && getTarget() instanceof Player) setTarget(null);
             if (!wasTerror && isTerrorMode()) {
-                terrorExplosionCooldown = 80;
                 setTarget(owner);
                 owner.sendSystemMessage(Component.literal("parasite_player perdeu a confiança e entrou no modo terror!"));
             }
@@ -303,6 +303,10 @@ public class ParasitePlayerEntity extends TamableAnimal {
         if (level().isClientSide) return;
         FoodProperties food = held.getItem().getFoodProperties();
         if (food == null) return;
+        if (getMood() <= -100) {
+            player.displayClientMessage(Component.literal("Ele recusa a comida: está furioso demais."), true);
+            return;
+        }
         if (!player.getAbilities().instabuild) held.shrink(1);
         heal(food.getNutrition() * 5.0F);
         playSound(net.minecraft.sounds.SoundEvents.GENERIC_EAT, 1.0F, 1.0F);
@@ -321,6 +325,41 @@ public class ParasitePlayerEntity extends TamableAnimal {
             setTarget(null);
             sayToOwner("Vou descansar um pouco (recupero vida e humor).");
         }
+    }
+
+    /** Pillagers e variantes enxergam o assistente como inimigo (os outros hostis geralmente o ignoram). */
+    private void provokeRaiders() {
+        for (net.minecraft.world.entity.raid.Raider raider : level().getEntitiesOfClass(net.minecraft.world.entity.raid.Raider.class,
+                getBoundingBox().inflate(24.0D), r -> r.isAlive() && r.getTarget() == null && r.hasLineOfSight(this))) {
+            raider.setTarget(this);
+        }
+    }
+
+    /** Sem descansar por muito tempo ele reclama no chat e o humor cai, até ele perder a paciência e atacar o jogador. */
+    private void tickTiredness() {
+        if (resting) {
+            tiredTicks = Math.max(0, tiredTicks - 10);
+            if (tiredTicks == 0) complaints = 0;
+            return;
+        }
+        if (isTerrorMode()) return;
+        tiredTicks++;
+        if (tiredTicks >= TIRED_START && (tiredTicks - TIRED_START) % COMPLAIN_EVERY == 0) complain();
+    }
+
+    private void complain() {
+        if (!(getOwner() instanceof ServerPlayer)) return;
+        String[] lines = {
+                "Estou cansado... Clique direito em mim e escolha Descansar.",
+                "Já faz muito tempo que não paro. Preciso descansar!",
+                "Estou ficando irritado. Me deixa descansar!",
+                "Você não me escuta? Eu preciso DESCANSAR!",
+                "Minha paciência está acabando...",
+                "Última chance: me deixa descansar ou sobra para você.",
+                "Cansei de pedir. Você vai se arrepender."};
+        sayToOwner(lines[Math.min(complaints, lines.length - 1)]);
+        complaints++;
+        changeMood(-(2 + random.nextInt(3)));
     }
 
     private void tickResting() {
@@ -616,6 +655,10 @@ public class ParasitePlayerEntity extends TamableAnimal {
     /** Adam Sandler Photo: +35 de humor. Chamado pelo mobInteract, que é quem recebe o clique direito. */
     public void useAdamSandlerPhoto(Player player, ItemStack stack) {
         if (level().isClientSide) return;
+        if (getMood() <= -100) {
+            player.displayClientMessage(Component.literal("Ele está em -100: nada mais o acalma."), true);
+            return;
+        }
         changeMood(35);
         setTarget(null);
         if (!player.getAbilities().instabuild) stack.shrink(1);
@@ -673,12 +716,13 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); ContainerHelper.saveAllItems(tag, stash);
+        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); tag.putInt("TiredTicks", tiredTicks); tag.putInt("Complaints", complaints); ContainerHelper.saveAllItems(tag, stash);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Mood")) setMoodFromSave(tag.getInt("Mood"));
         giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); deliverPending = tag.getBoolean("DeliverPending");
+        tiredTicks = tag.getInt("TiredTicks"); complaints = tag.getInt("Complaints");
         if (!tag.getBoolean("StatsV2")) { // assistente de versão antiga: aplica os novos atributos
             AttributeInstance health = getAttribute(Attributes.MAX_HEALTH);
             if (health != null) health.setBaseValue(550.0D);

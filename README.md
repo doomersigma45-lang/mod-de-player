@@ -35,10 +35,17 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 - No menu há a opção **Descansar**: ele senta e recupera vida e humor até você chamar de novo ou ele ser atacado.
 - **Craft** do Adam Sandler Photo: 1 papel + 1 bloco de ouro (sem forma).
 
+## Humor, cansaço e inimigos
+
+- Em **-100 de humor** ele não melhora mais: foto, comida e descanso não aumentam o humor.
+- O modo terror não explode mais blocos sozinho. Ele só joga uma **TNT** quando uma parede grossa (ou que não cede) o impede de chegar ao oponente, e não joga se você estiver perto da explosão.
+- Ele **sempre ataca pillagers e variantes** (vindicator, evoker, illusioner, ravager, witch), e eles o atacam de volta. Os outros mobs hostis, em geral (85% deles), o ignoram.
+- Se ficar 10 minutos sem descansar, ele reclama no chat a cada 30 s e o humor cai um pouco a cada reclamação. Se você nunca o deixar descansar (menu > Descansar), o humor chega ao modo terror e ele ataca você.
+
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.6.2.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.7.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

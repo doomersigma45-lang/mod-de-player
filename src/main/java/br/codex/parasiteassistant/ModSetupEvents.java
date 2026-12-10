@@ -154,6 +154,16 @@ class GameplayEvents {
         }
     }
 
+    /** Hostis em geral ignoram o assistente (85% deles, sempre os mesmos); pillagers e variantes não. */
+    @SubscribeEvent static void ignoreAssistant(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event) {
+        if (!(event.getNewTarget() instanceof ParasitePlayerEntity)) return;
+        net.minecraft.world.entity.LivingEntity mob = event.getEntity();
+        if (mob instanceof net.minecraft.world.entity.raid.Raider) return;
+        if (mob instanceof net.minecraft.world.entity.monster.Enemy && Math.floorMod(mob.getUUID().hashCode(), 100) < 85) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent static void hurt(LivingHurtEvent event) {
         // O parasite_player recebe 15% a menos de dano
         if (event.getEntity() instanceof ParasitePlayerEntity) event.setAmount(event.getAmount() * 0.85F);

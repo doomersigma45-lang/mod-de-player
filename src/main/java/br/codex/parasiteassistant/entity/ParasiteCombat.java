@@ -7,6 +7,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -26,6 +27,7 @@ public class ParasiteCombat {
     private int pullCooldown = 40;
     private int placeCooldown;
     private int breakCooldown;
+    private int tntCooldown;
     private int stillTicks;
     private boolean grabbing;
     private Vec3 last;
@@ -37,6 +39,7 @@ public class ParasiteCombat {
         if (pullCooldown > 0) pullCooldown--;
         if (placeCooldown > 0) placeCooldown--;
         if (breakCooldown > 0) breakCooldown--;
+        if (tntCooldown > 0) tntCooldown--;
         LivingEntity target = mob.getTarget();
         if (target == null || !target.isAlive()) {
             endGrab();
@@ -117,6 +120,15 @@ public class ParasiteCombat {
         BlockPos feet = mob.blockPosition();
         BlockPos front = feet.relative(facing);
 
+        // TNT: só quando uma parede grossa (ou que não cede) impede de chegar no oponente
+        if (tntCooldown <= 0 && blocked && (breakable(level, front) || breakable(level, front.above()))) {
+            BlockPos behind = front.relative(facing);
+            boolean thick = breakable(level, behind) || breakable(level, behind.above());
+            if (((thick && stillTicks >= 30) || stillTicks >= 80) && throwTnt(level, target, facing, front)) {
+                tntCooldown = 400;
+                return;
+            }
+        }
         if (breakCooldown <= 0) {
             BlockPos[] candidates = {front, front.above(), feet.above(2)};
             for (int i = 0; i < candidates.length; i++) {
@@ -144,6 +156,20 @@ public class ParasiteCombat {
                 place(level, floor);
             }
         }
+    }
+
+    /** Joga uma TNT na parede (não joga se o dono estiver perto da explosão). */
+    private boolean throwTnt(Level level, LivingEntity target, Direction facing, BlockPos wall) {
+        LivingEntity owner = mob.getOwner();
+        if (owner != null && owner != target && owner.distanceToSqr(wall.getX() + 0.5D, wall.getY(), wall.getZ() + 0.5D) < 36.0D) return false;
+        PrimedTnt tnt = new PrimedTnt(level, mob.getX() + facing.getStepX() * 0.6D, mob.getY() + 1.0D,
+                mob.getZ() + facing.getStepZ() * 0.6D, mob);
+        tnt.setFuse(40);
+        tnt.setDeltaMovement(facing.getStepX() * 0.5D, 0.25D, facing.getStepZ() * 0.5D);
+        level.addFreshEntity(tnt);
+        level.playSound(null, mob.blockPosition(), SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
+        mob.swing(InteractionHand.MAIN_HAND);
+        return true;
     }
 
     private void place(Level level, BlockPos pos) {
