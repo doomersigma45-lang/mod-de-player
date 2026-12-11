@@ -140,6 +140,23 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); entityData.define(FLOWER, false); entityData.define(NETHERITE, false); }
+    private boolean apologyPending;
+    public boolean isApologyPending() { return apologyPending; }
+    public void setApologyPending(boolean v) { apologyPending = v; }
+
+    /** Resposta ao pedido de desculpas depois de ser perdoado como stalker: desculpar mantém tudo igual, não deixa o humor em -10. */
+    public void resolveApology(boolean apologized) {
+        if (!apologyPending || level().isClientSide) return;
+        apologyPending = false;
+        if (apologized) {
+            sayToOwner("Tudo bem... vamos esquecer isso.");
+            return;
+        }
+        setMoodFromSave(-10);
+        if (getOwner() instanceof ServerPlayer owner) br.codex.parasiteassistant.AssistantData.of(owner).putInt(br.codex.parasiteassistant.AssistantData.MOOD, -10);
+        sayToOwner("Humpf. Não vou esquecer isso.");
+    }
+
     public boolean isNetherite() { return entityData.get(NETHERITE); }
     @Override public boolean fireImmune() { return isNetherite() || super.fireImmune(); }
 
@@ -708,7 +725,11 @@ public class ParasitePlayerEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (isOwnedBy(player)) {
-            if (held.is(br.codex.parasiteassistant.fluid.ModFluids.MOLTEN_BUCKET.get())) {
+            if (apologyPending) {
+                if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                    br.codex.parasiteassistant.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> sp), new br.codex.parasiteassistant.network.OpenChoicePacket(getId(), 1));
+                }
+            } else if (held.is(br.codex.parasiteassistant.fluid.ModFluids.MOLTEN_BUCKET.get())) {
                 ascend(player, held);
             } else if (held.is(ModItems.ADAM_SANDLER_PHOTO.get())) {
                 useAdamSandlerPhoto(player, held);
@@ -809,13 +830,13 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); tag.putInt("TiredTicks", tiredTicks); tag.putInt("Complaints", complaints); tag.putBoolean("Resting", resting); tag.putBoolean("Netherite", isNetherite()); ContainerHelper.saveAllItems(tag, stash);
+        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); tag.putInt("TiredTicks", tiredTicks); tag.putInt("Complaints", complaints); tag.putBoolean("Resting", resting); tag.putBoolean("Netherite", isNetherite()); tag.putBoolean("ApologyPending", apologyPending); ContainerHelper.saveAllItems(tag, stash);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Mood")) setMoodFromSave(tag.getInt("Mood"));
         giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); deliverPending = tag.getBoolean("DeliverPending");
-        tiredTicks = tag.getInt("TiredTicks"); complaints = tag.getInt("Complaints"); resting = tag.getBoolean("Resting"); if (tag.getBoolean("Netherite")) setNetherite(true);
+        tiredTicks = tag.getInt("TiredTicks"); complaints = tag.getInt("Complaints"); resting = tag.getBoolean("Resting"); if (tag.getBoolean("Netherite")) setNetherite(true); apologyPending = tag.getBoolean("ApologyPending");
         if (!tag.getBoolean("StatsV2")) { // assistente de versão antiga: aplica os novos atributos
             AttributeInstance health = getAttribute(Attributes.MAX_HEALTH);
             if (health != null) health.setBaseValue(550.0D);

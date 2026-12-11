@@ -108,6 +108,13 @@ public class ClientSetup {
         StalkerRenderer(EntityRendererProvider.Context context) {
             super(context, new StalkerModel(context.bakeLayer(StalkerModel.LAYER)), 0.5F);
         }
+        @Override protected void setupRotations(br.codex.parasiteassistant.entity.StalkerEntity entity, com.mojang.blaze3d.vertex.PoseStack pose, float bob, float yBodyRot, float partial) {
+            super.setupRotations(entity, pose, bob, yBodyRot, partial);
+            if (entity.isDowned()) {
+                pose.translate(0.0F, 0.3F, 0.0F);
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90.0F));
+            }
+        }
         @Override protected void scale(br.codex.parasiteassistant.entity.StalkerEntity entity, com.mojang.blaze3d.vertex.PoseStack pose, float partial) {
             pose.scale(0.95F, 1.3F, 0.95F);
         }
@@ -118,6 +125,13 @@ public class ClientSetup {
         private static final ResourceLocation TEXTURE = new ResourceLocation(ParasiteAssistant.MODID, "textures/entity/spider_stalker.png");
         SpiderStalkerRenderer(EntityRendererProvider.Context context) {
             super(context, new SpiderStalkerModel(context.bakeLayer(SpiderStalkerModel.LAYER)), 1.0F);
+        }
+        @Override protected void setupRotations(br.codex.parasiteassistant.entity.SpiderStalkerEntity entity, com.mojang.blaze3d.vertex.PoseStack pose, float bob, float yBodyRot, float partial) {
+            super.setupRotations(entity, pose, bob, yBodyRot, partial);
+            if (entity.isDowned()) {
+                pose.translate(0.0F, 0.6F, 0.0F);
+                pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90.0F));
+            }
         }
         @Override protected void scale(br.codex.parasiteassistant.entity.SpiderStalkerEntity entity, com.mojang.blaze3d.vertex.PoseStack pose, float partial) {
             pose.scale(1.1F, 1.1F, 1.1F);

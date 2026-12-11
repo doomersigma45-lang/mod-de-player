@@ -11,6 +11,16 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.PacketDistributor;
+import br.codex.parasiteassistant.network.ModNetwork;
+import br.codex.parasiteassistant.network.OpenChoicePacket;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -42,6 +52,9 @@ public class StalkerEntity extends Monster {
     public static final float GRAB_HIT_DAMAGE = 15.0F;
     private static final int STALK_FAR = 30, AGGRO_RANGE = 18, LOSE_RANGE = 45;
 
+    private static final EntityDataAccessor<Boolean> DOWNED = SynchedEntityData.defineId(StalkerEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDimensions DOWNED_SIZE = EntityDimensions.scalable(2.2F, 0.5F);
+    private boolean executing;
     private final Map<BlockPos, Long> placed = new HashMap<>();
     private Player stalked;
     private boolean grabbing;
@@ -94,9 +107,55 @@ public class StalkerEntity extends Monster {
         }
     }
 
+    @Override protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DOWNED, false);
+    }
+
+    public boolean isDowned() { return entityData.get(DOWNED); }
+    public boolean isExecuting() { return executing; }
+
+    /** Caído no chão depois de "morrer" para um jogador: fica imóvel e espera a decisão (finalizar ou perdoar). */
+    public void down() {
+        entityData.set(DOWNED, true);
+        setTarget(null);
+        getNavigation().stop();
+        endGrab();
+        setNoAi(true);
+        refreshDimensions();
+        playSound(br.codex.parasiteassistant.ModSounds.STALKER_DEATH.get(), 2.0F, 1.0F);
+    }
+
+    /** Finaliza de verdade: morre como se tivesse sido morto pelo jogador. */
+    public void execute(Player killer) {
+        executing = true;
+        entityData.set(DOWNED, false);
+        setNoAi(false);
+        hurt(damageSources().playerAttack(killer), 100000.0F);
+    }
+
+    @Override public EntityDimensions getDimensions(Pose pose) { return isDowned() ? DOWNED_SIZE : super.getDimensions(pose); }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        if (DOWNED.equals(key)) refreshDimensions();
+        super.onSyncedDataUpdated(key);
+    }
+
+    @Override public InteractionResult mobInteract(Player player, net.minecraft.world.InteractionHand hand) {
+        if (isDowned()) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> sp), new OpenChoicePacket(getId(), 0));
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        return super.mobInteract(player, hand);
+    }
+
+    @Override public boolean isPushable() { return !isDowned() && super.isPushable(); }
+
     @Override public void tick() {
         super.tick();
-        if (level().isClientSide) return;
+        if (level().isClientSide || isDowned()) return;
         if (grabCooldown > 0) grabCooldown--;
         if (breakCooldown > 0) breakCooldown--;
         if (placeCooldown > 0) placeCooldown--;
@@ -222,6 +281,7 @@ public class StalkerEntity extends Monster {
 
     // ---- resistências ----
     @Override public boolean isInvulnerableTo(DamageSource source) {
+        if (isDowned()) return !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         return source.is(DamageTypeTags.IS_PROJECTILE) || super.isInvulnerableTo(source);
     }
     @Override public boolean canBeAffected(MobEffectInstance effect) {
@@ -237,6 +297,10 @@ public class StalkerEntity extends Monster {
 
     @Override protected void actuallyHurt(DamageSource source, float amount) { super.actuallyHurt(source, amount * 0.85F); }
 
-    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); }
-    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); setPersistenceRequired(); }
+    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); tag.putBoolean("Downed", isDowned()); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setPersistenceRequired();
+        if (tag.getBoolean("Downed")) { entityData.set(DOWNED, true); setNoAi(true); }
+    }
 }

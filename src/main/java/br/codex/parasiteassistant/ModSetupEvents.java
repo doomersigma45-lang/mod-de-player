@@ -100,7 +100,7 @@ class GameplayEvents {
         }
     }
 
-    private static void ensureAssistant(ServerPlayer player) {
+    static void ensureAssistant(ServerPlayer player) {
         if (StalkerWorld.get(player.serverLevel()).isTransformed()) return; // o assistente virou o stalker
         net.minecraft.nbt.CompoundTag data = data(player);
         if (data.getBoolean(ASSISTANT_ACTIVE)) return;

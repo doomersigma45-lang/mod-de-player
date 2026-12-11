@@ -8,5 +8,9 @@ public final class ClientHooks {
         Minecraft.getInstance().setScreen(new ParasiteMenuScreen(entityId));
     }
 
+    public static void openChoice(int entityId, int kind) {
+        Minecraft.getInstance().setScreen(new ChoiceScreen(entityId, kind));
+    }
+
     private ClientHooks() { }
 }

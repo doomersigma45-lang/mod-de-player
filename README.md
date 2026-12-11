@@ -48,6 +48,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 - **Spider Stalker** (variante, 25% de chance na transformação): igual ao Stalker, mas com tórax, abdômen e 8 patas de aranha no lugar da cintura e das pernas. Escala paredes, **não coloca blocos** e solta **teia** no jogador (teias temporárias no lugar dele e lentidão).
 - Quando um stalker **mata o jogador, ele some**. Depois da transformação, stalkers **surgem sozinhos** até que um deles seja **morto**: um para **stalkear** o jogador a cada **5 a 15 minutos** (a 40-56 blocos) e outro para **atacar** a cada **7 a 20 minutos** (a 28-40 blocos, já indo atrás dele; se já houver um stalker por perto, ele é que parte para o ataque).
 - **Diagnóstico** (precisa ser operador): `/stalkerevent status` mostra se os surgimentos estão ativos e quanto falta; `/stalkerevent enable` ativa (stalkear em 30 s, atacar em 60 s); `/stalkerevent stalk` e `/stalkerevent attack` forçam o surgimento agora. Os surgimentos só começam depois da transformação do assistente (um stalker criado com `/summon` não conta) e param se um stalker morrer.
+- **Stalker caído**: quando um **jogador** o mata, ele cai no chão (com 5% da vida, imóvel e invulnerável). Clique com o botão direito nele: **1. Finalizar** (ele morre de verdade, como antes: os surgimentos param) ou **2. Perdoar** (ele volta a ser o assistente, com humor 0; os stalkers param de surgir e o assistente pode existir de novo). Depois de perdoado, ele pede desculpas: **1. Desculpar** (tudo continua igual) ou **2. Não** (humor -10). Se você fechar a tela, clique no assistente para ver a pergunta de novo.
 - **Sons** (Stalker e Spider Stalker): grunhido aleatório parado, som de ferido, de morte, grito ao começar a atacar e o som de observar enquanto te stalkeia. Os arquivos `idle3`, `idle4`, `scream2` e `scream4` eram silenciosos e ficaram de fora.
 - Para testar: `/summon parasiteassistant:stalker` ou `/summon parasiteassistant:spider_stalker`.
 
@@ -93,7 +94,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.18.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.19.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

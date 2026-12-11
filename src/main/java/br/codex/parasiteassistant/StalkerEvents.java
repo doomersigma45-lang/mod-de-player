@@ -70,6 +70,15 @@ public class StalkerEvents {
     /** Quando um stalker mata o jogador, ele some. Quando um stalker morre, param de surgir stalkers naturalmente. */
     @SubscribeEvent public static void stalkerDeaths(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide) return;
+        // morto por um jogador: o stalker fica caído no chão (em vez de morrer) e espera a decisão
+        if (event.getEntity() instanceof StalkerEntity down && !down.isExecuting() && !down.isDowned()
+                && event.getSource().getEntity() instanceof ServerPlayer killerPlayer) {
+            event.setCanceled(true);
+            down.setHealth(Math.max(10.0F, down.getMaxHealth() * 0.05F));
+            down.down();
+            killerPlayer.sendSystemMessage(Component.literal("O stalker caiu no chão. Clique nele com o botão direito para decidir o destino dele."));
+            return;
+        }
         if (event.getEntity() instanceof Player && event.getSource().getEntity() instanceof StalkerEntity killer) {
             killer.discard();
         }
