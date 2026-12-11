@@ -365,6 +365,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (tiredTicks == 0) complaints = 0;
             return;
         }
+        if (isOrderedToSit()) return; // esperando sentado: não acumula cansaço nem reclama
         if (isTerrorMode()) return;
         tiredTicks++;
         if (tiredTicks >= TIRED_START && (tiredTicks - TIRED_START) % COMPLAIN_EVERY == 0) complain();
@@ -739,13 +740,13 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); tag.putInt("TiredTicks", tiredTicks); tag.putInt("Complaints", complaints); ContainerHelper.saveAllItems(tag, stash);
+        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); tag.putInt("TiredTicks", tiredTicks); tag.putInt("Complaints", complaints); tag.putBoolean("Resting", resting); ContainerHelper.saveAllItems(tag, stash);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Mood")) setMoodFromSave(tag.getInt("Mood"));
         giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); deliverPending = tag.getBoolean("DeliverPending");
-        tiredTicks = tag.getInt("TiredTicks"); complaints = tag.getInt("Complaints");
+        tiredTicks = tag.getInt("TiredTicks"); complaints = tag.getInt("Complaints"); resting = tag.getBoolean("Resting");
         if (!tag.getBoolean("StatsV2")) { // assistente de versão antiga: aplica os novos atributos
             AttributeInstance health = getAttribute(Attributes.MAX_HEALTH);
             if (health != null) health.setBaseValue(550.0D);
