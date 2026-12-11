@@ -51,6 +51,10 @@ public class ClientSetup {
         event.enqueueWork(() -> MenuScreens.register(br.codex.parasiteassistant.menu.ModMenus.PARASITE_INVENTORY.get(), ParasiteInventoryScreen::new));
     }
 
+    @SubscribeEvent public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(StalkerModel.LAYER, StalkerModel::createBodyLayer);
+    }
+
     @SubscribeEvent public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.PARASITE_PLAYER.get(), ParasitePlayerRenderer::new);
         event.registerEntityRenderer(ModEntities.STALKER.get(), StalkerRenderer::new);
@@ -87,14 +91,14 @@ public class ClientSetup {
         }
     }
 
-    /** Corpo magro e comprido (o modelo de jogador esticado), com a textura do Stalker. */
-    private static class StalkerRenderer extends HumanoidMobRenderer<br.codex.parasiteassistant.entity.StalkerEntity, PlayerModel<br.codex.parasiteassistant.entity.StalkerEntity>> {
+    /** Renderizador do Stalker (modelo próprio, corpo magro e comprido). */
+    private static class StalkerRenderer extends net.minecraft.client.renderer.entity.MobRenderer<br.codex.parasiteassistant.entity.StalkerEntity, StalkerModel> {
         private static final ResourceLocation TEXTURE = new ResourceLocation(ParasiteAssistant.MODID, "textures/entity/stalker.png");
         StalkerRenderer(EntityRendererProvider.Context context) {
-            super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+            super(context, new StalkerModel(context.bakeLayer(StalkerModel.LAYER)), 0.5F);
         }
         @Override protected void scale(br.codex.parasiteassistant.entity.StalkerEntity entity, com.mojang.blaze3d.vertex.PoseStack pose, float partial) {
-            pose.scale(0.85F, 1.55F, 0.85F);
+            pose.scale(0.95F, 1.3F, 0.95F);
         }
         @Override public ResourceLocation getTextureLocation(br.codex.parasiteassistant.entity.StalkerEntity entity) { return TEXTURE; }
     }

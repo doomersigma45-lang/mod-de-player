@@ -41,9 +41,9 @@ Quando você manda ele **Descansar**, ele aproveita para (se o mobGriefing estiv
 
 Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para sempre naquele mundo; ele solta os itens que tinha):
 
-- 670 de vida, 80 de dano, velocidade ~3x a do cavalo mais rápido, corpo magro e alto, um olho vermelho e boca cheia de dentes.
+- 670 de vida, 80 de dano, velocidade ~3x a do cavalo mais rápido, corpo magro e alto, um olho vermelho e boca grande com dentes e mandíbula que abre (peças do modelo, não só textura), braços e pernas finos e retorcidos.
 - Mesmas habilidades (agarrar com golpes que ignoram armadura, colocar e quebrar blocos, abrir portas, nadar, 15% menos dano, imune a projéteis e veneno), mas **quebra blocos na força bruta**, corre muito e **não puxa** o jogador.
-- Ele **persegue** o jogador de longe, mantendo distância, e ataca se o jogador chegar perto (8 blocos) ou o ferir.
+- Ele **persegue** o jogador de longe, observando de longe, e corre até o jogador se ele chegar perto (18 blocos) ou o ferir.
 - Depois da transformação, **pillagers e variantes** (pillager, vindicator, evoker, illusioner, ravager) param de surgir naturalmente, e as **vilas ficam abandonadas**: os aldeões perto do jogador viram zumbis aldeões.
 - Para testar: `/summon parasiteassistant:stalker`.
 
@@ -70,7 +70,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.11.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.12.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

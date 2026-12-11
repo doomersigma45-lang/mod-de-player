@@ -20,7 +20,6 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
-import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
@@ -41,7 +40,7 @@ import java.util.Map;
  */
 public class StalkerEntity extends Monster {
     public static final float GRAB_HIT_DAMAGE = 15.0F;
-    private static final int STALK_NEAR = 15, STALK_FAR = 26, AGGRO_RANGE = 8, LOSE_RANGE = 40;
+    private static final int STALK_FAR = 30, AGGRO_RANGE = 18, LOSE_RANGE = 45;
 
     private final Map<BlockPos, Long> placed = new HashMap<>();
     private Player stalked;
@@ -71,7 +70,7 @@ public class StalkerEntity extends Monster {
         goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 32.0F));
     }
 
-    /** Fica a uma distância do jogador, observando; se chegar perto demais, se afasta (até o ataque disparar). */
+    /** Segue o jogador de longe e fica observando; se ele chegar a 18 blocos, o ataque dispara e o Stalker corre até ele. */
     private class StalkGoal extends Goal {
         StalkGoal() { setFlags(EnumSet.of(Flag.MOVE)); }
 
@@ -83,9 +82,6 @@ public class StalkerEntity extends Monster {
             getLookControl().setLookAt(stalked, 30.0F, 30.0F);
             if (d > STALK_FAR) {
                 getNavigation().moveTo(stalked, 1.0D);
-            } else if (d < STALK_NEAR) {
-                Vec3 away = DefaultRandomPos.getPosAway(StalkerEntity.this, 16, 7, stalked.position());
-                if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 0.9D);
             } else {
                 getNavigation().stop();
             }
