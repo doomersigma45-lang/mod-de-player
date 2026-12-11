@@ -87,7 +87,7 @@ Com o humor acima de 69 e o assistente por perto, ele guia você (cada passo é 
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.15.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.15.1.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

@@ -58,15 +58,43 @@ public class QuestEvents {
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || player.tickCount % 40 != 17) return;
         CompoundTag data = AssistantData.of(player);
+        scanInventory(player);
         for (int step = 0; step < PENDING.length; step++) {
             if (data.getBoolean(PENDING[step])) { process(player, data, step); return; }
         }
     }
 
+    /** Também detecta itens que vieram de baú, loot etc. (que não disparam os eventos de craft/pegar). */
+    private static void scanInventory(ServerPlayer player) {
+        int blocks = 0;
+        boolean iron = false, ingot = false, molten = false;
+        java.util.List<ItemStack> all = new java.util.ArrayList<>();
+        all.addAll(player.getInventory().items);
+        all.addAll(player.getInventory().armor);
+        all.addAll(player.getInventory().offhand);
+        for (ItemStack st : all) {
+            if (st.isEmpty()) continue;
+            if (st.getItem() instanceof ArmorItem armor && armor.getMaterial() == ArmorMaterials.IRON) iron = true;
+            if (st.is(Items.NETHERITE_INGOT)) ingot = true;
+            if (st.is(Items.NETHERITE_BLOCK)) blocks += st.getCount();
+            if (st.is(ModFluids.MOLTEN_ITEM.get()) || st.is(ModFluids.MOLTEN_BUCKET.get())) molten = true;
+        }
+        if (iron) request(player, 0);
+        if (ingot) request(player, 1);
+        if (blocks >= 2) request(player, 2);
+        if (molten) request(player, 3);
+    }
+
     private static void process(ServerPlayer player, CompoundTag data, int step) {
         ParasitePlayerEntity assistant = GameplayEvents.findAssistant(player);
-        if (assistant == null || assistant.level() != player.level() || assistant.distanceTo(player) > 32.0F
-                || assistant.getMood() <= 69 || assistant.isTerrorMode()) return;
+        if (assistant == null) return;
+        String reason = null;
+        if (assistant.getMood() <= 69) reason = "O assistente quer te ajudar, mas só com o humor acima de 69 (agora: " + assistant.getMood() + ").";
+        else if (assistant.level() != player.level() || assistant.distanceTo(player) > 32.0F) reason = "O assistente quer te ajudar, mas está longe. Chegue perto dele.";
+        if (reason != null) {
+            if (player.tickCount % 400 == 17) player.displayClientMessage(net.minecraft.network.chat.Component.literal(reason), true);
+            return;
+        }
         switch (step) {
             case 0 -> {
                 assistant.spawnAtLocation(new ItemStack(Items.OBSIDIAN, 15));
