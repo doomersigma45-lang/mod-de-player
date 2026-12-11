@@ -9,6 +9,7 @@ public class StalkerWorld extends SavedData {
     private static final String NAME = "parasiteassistant_stalker";
     private boolean transformed;
     private boolean naturalSpawns;
+    private long nextStalk, nextAttack; // tempo de jogo do próximo surgimento (0 = ainda não agendado)
 
     public static StalkerWorld get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(StalkerWorld::load, StalkerWorld::new, NAME);
@@ -18,10 +19,17 @@ public class StalkerWorld extends SavedData {
         StalkerWorld w = new StalkerWorld();
         w.transformed = tag.getBoolean("Transformed");
         w.naturalSpawns = tag.getBoolean("NaturalSpawns");
+        w.nextStalk = tag.getLong("NextStalk");
+        w.nextAttack = tag.getLong("NextAttack");
         return w;
     }
 
     public boolean isTransformed() { return transformed; }
+
+    public long nextStalk() { return nextStalk; }
+    public long nextAttack() { return nextAttack; }
+    public void setNextStalk(long t) { nextStalk = t; setDirty(); }
+    public void setNextAttack(long t) { nextAttack = t; setDirty(); }
 
     public boolean naturalSpawns() { return naturalSpawns; }
 
@@ -39,6 +47,8 @@ public class StalkerWorld extends SavedData {
     @Override public CompoundTag save(CompoundTag tag) {
         tag.putBoolean("Transformed", transformed);
         tag.putBoolean("NaturalSpawns", naturalSpawns);
+        tag.putLong("NextStalk", nextStalk);
+        tag.putLong("NextAttack", nextAttack);
         return tag;
     }
 }

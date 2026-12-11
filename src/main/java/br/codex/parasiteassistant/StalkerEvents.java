@@ -76,28 +76,62 @@ public class StalkerEvents {
         }
     }
 
-    /** Stalkers surgem sozinhos para perseguir ou atacar o jogador, até que um deles seja morto. */
+    private static final int STALK_MIN = 6000, STALK_MAX = 18000;     // 5 a 15 minutos
+    private static final int ATTACK_MIN = 8400, ATTACK_MAX = 24000;   // 7 a 20 minutos
+
+    /**
+     * Depois da transformação, stalkers surgem sozinhos até que um deles seja morto:
+     * um para stalkear (a cada 5-15 min) e outro momento para atacar (a cada 7-20 min).
+     */
     @SubscribeEvent public static void naturalStalkers(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        if (player.tickCount % 200 != 77) return;
+        if (player.tickCount % 100 != 77) return;
         ServerLevel level = player.serverLevel();
         if (level.dimension() != Level.OVERWORLD || player.isCreative() || player.isSpectator()) return;
         StalkerWorld world = StalkerWorld.get(level);
         if (!world.isTransformed() || !world.naturalSpawns()) return;
-        if (level.random.nextInt(12) != 0) return; // em média a cada ~2 minutos
-        if (!level.getEntitiesOfClass(StalkerEntity.class, player.getBoundingBox().inflate(160.0D)).isEmpty()) return;
+        long now = level.getGameTime();
+        if (world.nextStalk() == 0L) world.setNextStalk(now + STALK_MIN + level.random.nextInt(STALK_MAX - STALK_MIN));
+        if (world.nextAttack() == 0L) world.setNextAttack(now + ATTACK_MIN + level.random.nextInt(ATTACK_MAX - ATTACK_MIN));
+
+        if (now >= world.nextStalk()) {
+            if (spawnStalker(level, player, 40.0D, 56.0D, false) != null || existingNearby(level, player) != null) {
+                world.setNextStalk(now + STALK_MIN + level.random.nextInt(STALK_MAX - STALK_MIN));
+            }
+        }
+        if (now >= world.nextAttack()) {
+            StalkerEntity existing = existingNearby(level, player);
+            if (existing != null) existing.setTarget(player);
+            else {
+                StalkerEntity fresh = spawnStalker(level, player, 28.0D, 40.0D, true);
+                if (fresh == null) return; // sem lugar agora: tenta de novo na próxima checagem
+            }
+            world.setNextAttack(now + ATTACK_MIN + level.random.nextInt(ATTACK_MAX - ATTACK_MIN));
+        }
+    }
+
+    private static StalkerEntity existingNearby(ServerLevel level, ServerPlayer player) {
+        List<StalkerEntity> list = level.getEntitiesOfClass(StalkerEntity.class, player.getBoundingBox().inflate(160.0D));
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    /** Cria um stalker (25% aranha) numa posição de superfície a essa distância do jogador; no modo ataque já vai atrás dele. */
+    private static StalkerEntity spawnStalker(ServerLevel level, ServerPlayer player, double min, double max, boolean attack) {
+        if (existingNearby(level, player) != null) return null;
         double angle = level.random.nextDouble() * Math.PI * 2.0D;
-        double dist = 40.0D + level.random.nextDouble() * 16.0D;
+        double dist = min + level.random.nextDouble() * (max - min);
         BlockPos column = BlockPos.containing(player.getX() + Math.cos(angle) * dist, 0, player.getZ() + Math.sin(angle) * dist);
-        if (!level.hasChunkAt(column)) return;
+        if (!level.hasChunkAt(column)) return null;
         BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
-        if (!level.getBlockState(pos.below()).isSolidRender(level, pos.below()) || !level.getFluidState(pos).isEmpty()) return;
+        if (!level.getBlockState(pos.below()).isSolidRender(level, pos.below()) || !level.getFluidState(pos).isEmpty()) return null;
         var type = level.random.nextInt(4) == 0 ? ModEntities.SPIDER_STALKER.get() : ModEntities.STALKER.get();
         StalkerEntity stalker = (StalkerEntity) type.create(level);
-        if (stalker == null) return;
+        if (stalker == null) return null;
         stalker.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, level.random.nextFloat() * 360.0F, 0.0F);
         stalker.setPersistenceRequired();
         level.addFreshEntity(stalker);
+        if (attack) stalker.setTarget(player);
+        return stalker;
     }
 
     /** Armadura de netherite: cada peça reduz 18,75% do dano (conjunto completo = 75%). */
