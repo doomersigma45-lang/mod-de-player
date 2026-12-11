@@ -16,5 +16,10 @@ public final class ModEntities {
             () -> EntityType.Builder.of(ParasitePlayerEntity::new, MobCategory.CREATURE)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).build("parasite_player"));
 
+    public static final RegistryObject<EntityType<StalkerEntity>> STALKER = ENTITY_TYPES.register(
+            "stalker",
+            () -> EntityType.Builder.of(StalkerEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 2.9F).clientTrackingRange(10).build("stalker"));
+
     private ModEntities() { }
 }

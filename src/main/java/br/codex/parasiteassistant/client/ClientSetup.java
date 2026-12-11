@@ -53,6 +53,7 @@ public class ClientSetup {
 
     @SubscribeEvent public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.PARASITE_PLAYER.get(), ParasitePlayerRenderer::new);
+        event.registerEntityRenderer(ModEntities.STALKER.get(), StalkerRenderer::new);
     }
 
     private static class ParasitePlayerRenderer extends HumanoidMobRenderer<ParasitePlayerEntity, PlayerModel<ParasitePlayerEntity>> {
@@ -84,5 +85,17 @@ public class ClientSetup {
                     net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, pose, buffer, light);
             pose.popPose();
         }
+    }
+
+    /** Corpo magro e comprido (o modelo de jogador esticado), com a textura do Stalker. */
+    private static class StalkerRenderer extends HumanoidMobRenderer<br.codex.parasiteassistant.entity.StalkerEntity, PlayerModel<br.codex.parasiteassistant.entity.StalkerEntity>> {
+        private static final ResourceLocation TEXTURE = new ResourceLocation(ParasiteAssistant.MODID, "textures/entity/stalker.png");
+        StalkerRenderer(EntityRendererProvider.Context context) {
+            super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+        }
+        @Override protected void scale(br.codex.parasiteassistant.entity.StalkerEntity entity, com.mojang.blaze3d.vertex.PoseStack pose, float partial) {
+            pose.scale(0.85F, 1.55F, 0.85F);
+        }
+        @Override public ResourceLocation getTextureLocation(br.codex.parasiteassistant.entity.StalkerEntity entity) { return TEXTURE; }
     }
 }

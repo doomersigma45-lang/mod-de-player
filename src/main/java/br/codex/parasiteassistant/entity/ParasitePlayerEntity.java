@@ -139,6 +139,31 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); entityData.define(FLOWER, false); }
+    /** Ao chegar em -100 de humor ele se transforma no Stalker (para sempre neste mundo). */
+    private void transformIntoStalker() {
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel server) || isRemoved()) return;
+        StalkerEntity stalker = ModEntities.STALKER.get().create(server);
+        if (stalker == null) return;
+        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
+            ItemStack worn = getItemBySlot(slot);
+            if (!worn.isEmpty()) { spawnAtLocation(worn.copy()); setItemSlot(slot, ItemStack.EMPTY); }
+        }
+        for (int i = 0; i < stash.size(); i++) {
+            if (!stash.get(i).isEmpty()) { spawnAtLocation(stash.get(i)); stash.set(i, ItemStack.EMPTY); }
+        }
+        stalker.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
+        stalker.setPersistenceRequired();
+        server.addFreshEntity(stalker);
+        br.codex.parasiteassistant.StalkerWorld.get(server).setTransformed(true);
+        if (getOwner() instanceof ServerPlayer owner) {
+            br.codex.parasiteassistant.AssistantData.of(owner).putBoolean(br.codex.parasiteassistant.AssistantData.ACTIVE, false);
+        }
+        for (ServerPlayer p : server.players()) {
+            p.sendSystemMessage(Component.literal("O parasite_player não está mais aí... algo te observa."));
+        }
+        discard();
+    }
+
     public boolean isShowingFlower() { return entityData.get(FLOWER); }
     public void setShowingFlower(boolean v) { entityData.set(FLOWER, v); }
 
@@ -174,6 +199,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (giftCooldown > 0) giftCooldown--;
             if (!shots.isEmpty()) steerShots();
             combat.tick();
+            if (getMood() <= -100 && tickCount > 40) { transformIntoStalker(); return; }
             if (resting) { tickResting(); activities.tick(); } else activities.stop();
             if (pickupCooldown > 0) pickupCooldown--;
             LivingEntity current = getTarget();

@@ -37,6 +37,16 @@ Quando você manda ele **Descansar**, ele aproveita para (se o mobGriefing estiv
 - Fazer um **cercado** 5x5 de cerca de carvalho e levar vacas, porcos, ovelhas e galinhas próximos para dentro; depois fecha o vão.
 - Oferecer um **dente-de-leão** a aldeões (chance menor) e ao vendedor ambulante (chance maior), igual o iron golem. Se ele mostrar a flor para um **iron golem**, o golem mostra a flor de volta.
 
+## Transformação (Stalker)
+
+Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para sempre naquele mundo; ele solta os itens que tinha):
+
+- 670 de vida, 80 de dano, velocidade ~3x a do cavalo mais rápido, corpo magro e alto, um olho vermelho e boca cheia de dentes.
+- Mesmas habilidades (agarrar com golpes que ignoram armadura, colocar e quebrar blocos, abrir portas, nadar, 15% menos dano, imune a projéteis e veneno), mas **quebra blocos na força bruta**, corre muito e **não puxa** o jogador.
+- Ele **persegue** o jogador de longe, mantendo distância, e ataca se o jogador chegar perto (8 blocos) ou o ferir.
+- Depois da transformação, **pillagers e variantes** (pillager, vindicator, evoker, illusioner, ravager) param de surgir naturalmente, e as **vilas ficam abandonadas**: os aldeões perto do jogador viram zumbis aldeões.
+- Para testar: `/summon parasiteassistant:stalker`.
+
 ## Inventário e arco
 
 - No menu (clique direito), **Inventário** abre uma tela com 4 slots de armadura, mão principal, mão secundária e o estoque (9 slots). O que ele veste aparece no corpo, a armadura conta como defesa e as armas dão dano. Ele mantém tudo (armadura, mãos e estoque) quando morre e volta com os itens.
@@ -60,7 +70,7 @@ Quando você manda ele **Descansar**, ele aproveita para (se o mobGriefing estiv
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.10.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.11.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

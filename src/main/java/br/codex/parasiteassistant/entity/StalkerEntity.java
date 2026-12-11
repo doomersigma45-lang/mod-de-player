@@ -1,0 +1,230 @@
+package br.codex.parasiteassistant.entity;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Forma em que o assistente se transforma ao chegar em -100 de humor: persegue o jogador de longe e ataca quando ele chega perto.
+ * Mesmas habilidades do assistente (agarrar, colocar e quebrar blocos, abrir portas, nadar, -15% de dano, imune a projéteis e veneno),
+ * mas quebra blocos na força bruta, corre muito rápido e não puxa o oponente.
+ */
+public class StalkerEntity extends Monster {
+    public static final float GRAB_HIT_DAMAGE = 15.0F;
+    private static final int STALK_NEAR = 15, STALK_FAR = 26, AGGRO_RANGE = 8, LOSE_RANGE = 40;
+
+    private final Map<BlockPos, Long> placed = new HashMap<>();
+    private Player stalked;
+    private boolean grabbing;
+    private int grabTicks, grabCooldown = 60, breakCooldown, placeCooldown, stillTicks;
+    private Vec3 last;
+
+    public StalkerEntity(EntityType<? extends StalkerEntity> type, Level level) {
+        super(type, level);
+        setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
+        setPersistenceRequired();
+        if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(true);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 670.0D)
+                .add(Attributes.MOVEMENT_SPEED, 1.0D) // ~3x a velocidade máxima de um cavalo
+                .add(Attributes.ATTACK_DAMAGE, 80.0D).add(Attributes.FOLLOW_RANGE, 64.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D).add(Attributes.ARMOR, 5.0D);
+    }
+
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, true));
+        goalSelector.addGoal(3, new StalkGoal());
+        goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 32.0F));
+    }
+
+    /** Fica a uma distância do jogador, observando; se chegar perto demais, se afasta (até o ataque disparar). */
+    private class StalkGoal extends Goal {
+        StalkGoal() { setFlags(EnumSet.of(Flag.MOVE)); }
+
+        @Override public boolean canUse() { return getTarget() == null && stalked != null && stalked.isAlive(); }
+        @Override public boolean canContinueToUse() { return canUse(); }
+
+        @Override public void tick() {
+            double d = distanceTo(stalked);
+            getLookControl().setLookAt(stalked, 30.0F, 30.0F);
+            if (d > STALK_FAR) {
+                getNavigation().moveTo(stalked, 1.0D);
+            } else if (d < STALK_NEAR) {
+                Vec3 away = DefaultRandomPos.getPosAway(StalkerEntity.this, 16, 7, stalked.position());
+                if (away != null) getNavigation().moveTo(away.x, away.y, away.z, 0.9D);
+            } else {
+                getNavigation().stop();
+            }
+        }
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (level().isClientSide) return;
+        if (grabCooldown > 0) grabCooldown--;
+        if (breakCooldown > 0) breakCooldown--;
+        if (placeCooldown > 0) placeCooldown--;
+
+        if (tickCount % 10 == 0) updateStalking();
+        LivingEntity target = getTarget();
+        if (target != null && (!target.isAlive() || target.isRemoved())) { setTarget(null); target = null; }
+
+        Vec3 pos = position();
+        if (last != null && Math.hypot(pos.x - last.x, pos.z - last.z) < 0.05D) stillTicks++; else stillTicks = 0;
+        last = pos;
+
+        if (target == null) { endGrab(); return; }
+        double dist = distanceTo(target);
+        boolean see = getSensing().hasLineOfSight(target);
+        grab(target, dist, see);
+        if (!grabbing) terrain(target, dist);
+    }
+
+    private void updateStalking() {
+        stalked = level().getNearestPlayer(this, 64.0D);
+        if (stalked == null) return;
+        double d = distanceTo(stalked);
+        if (getTarget() == null) {
+            if (d < AGGRO_RANGE) setTarget(stalked);
+        } else if (d > LOSE_RANGE) {
+            setTarget(null);
+        }
+    }
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        if (source.getEntity() instanceof Player p && !p.isCreative() && !p.isSpectator() && getTarget() == null) setTarget(p);
+        return super.hurt(source, amount);
+    }
+
+    // ---- agarrar (sem puxar) ----
+    private void grab(LivingEntity target, double dist, boolean see) {
+        if (grabbing) {
+            getNavigation().stop();
+            getLookControl().setLookAt(target, 60.0F, 60.0F);
+            if (dist > 5.0D || --grabTicks <= 0) { endGrab(); return; }
+            Vec3 look = getLookAngle();
+            Vec3 horizontal = new Vec3(look.x, 0.0D, look.z);
+            if (horizontal.lengthSqr() > 1.0E-4D) horizontal = horizontal.normalize();
+            Vec3 delta = position().add(horizontal.scale(1.3D)).subtract(target.position());
+            target.setDeltaMovement(delta.x * 0.5D, 0.0D, delta.z * 0.5D);
+            target.hurtMarked = true;
+            if (grabTicks % 6 == 0) {
+                target.invulnerableTime = 0;
+                target.hurt(damageSources().indirectMagic(this, this), GRAB_HIT_DAMAGE); // ignora armadura
+                swing(InteractionHand.MAIN_HAND);
+                playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.2F, 0.6F);
+            }
+        } else if (grabCooldown <= 0 && see && dist <= 3.5D) {
+            grabbing = true;
+            grabTicks = 36;
+            playSound(SoundEvents.IRON_GOLEM_ATTACK, 1.2F, 0.5F);
+        }
+    }
+
+    private void endGrab() {
+        if (!grabbing) return;
+        grabbing = false;
+        grabCooldown = 160;
+    }
+
+    // ---- blocos: força bruta + ponte/coluna ----
+    private boolean grief() { return level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING); }
+
+    private boolean own(BlockPos p) {
+        long now = level().getGameTime();
+        placed.values().removeIf(t -> now - t > 1200L);
+        return placed.containsKey(p);
+    }
+
+    private void terrain(LivingEntity target, double dist) {
+        if (horizontalCollision && onGround()) getJumpControl().jump();
+        if (!grief() || dist <= 2.0D) return;
+        double dx = target.getX() - getX(), dz = target.getZ() - getZ();
+        double horizontal = Math.hypot(dx, dz);
+        Direction facing = Direction.getNearest(dx, 0.0D, dz);
+        BlockPos feet = blockPosition();
+        BlockPos front = feet.relative(facing);
+        boolean blocked = horizontalCollision || stillTicks >= 5;
+
+        if (blocked && breakCooldown <= 0) { // força bruta: destrói tudo que impede (corredor de 3 de altura)
+            boolean any = false;
+            for (int k = 0; k < 3; k++) {
+                BlockPos p = front.above(k);
+                if (breakableBlock(p)) { level().destroyBlock(p, false, this); any = true; }
+            }
+            if (any) { breakCooldown = 4; swing(InteractionHand.MAIN_HAND); return; }
+        }
+        if (placeCooldown > 0) return;
+        boolean above = target.getY() > getY() + 1.5D;
+        if (above && horizontal <= 6.0D) { // coluna
+            if (onGround()) getJumpControl().jump();
+            else if (getDeltaMovement().y <= 0.1D && level().getBlockState(feet.below()).canBeReplaced()) place(feet.below());
+        } else if (blocked || !above) { // ponte sobre buracos
+            BlockPos floor = front.below();
+            if (onGround() && level().getBlockState(front).canBeReplaced() && level().getBlockState(floor).canBeReplaced()) place(floor);
+        }
+    }
+
+    private boolean breakableBlock(BlockPos p) {
+        BlockState s = level().getBlockState(p);
+        return !s.isAir() && s.getFluidState().isEmpty() && s.getDestroySpeed(level(), p) >= 0.0F && !own(p);
+    }
+
+    private void place(BlockPos p) {
+        BlockState block = Blocks.COBBLESTONE.defaultBlockState();
+        level().setBlock(p, block, 3);
+        placed.put(p.immutable(), level().getGameTime());
+        level().playSound(null, p, block.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+        placeCooldown = 8;
+    }
+
+    // ---- resistências ----
+    @Override public boolean isInvulnerableTo(DamageSource source) {
+        return source.is(DamageTypeTags.IS_PROJECTILE) || super.isInvulnerableTo(source);
+    }
+    @Override public boolean canBeAffected(MobEffectInstance effect) {
+        return effect.getEffect() != MobEffects.POISON && super.canBeAffected(effect);
+    }
+    @Override public boolean canBreatheUnderwater() { return true; }
+    @Override public boolean shouldDespawnInPeaceful() { return false; }
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
+
+    @Override protected void actuallyHurt(DamageSource source, float amount) { super.actuallyHurt(source, amount * 0.85F); }
+
+    @Override public void addAdditionalSaveData(CompoundTag tag) { super.addAdditionalSaveData(tag); }
+    @Override public void readAdditionalSaveData(CompoundTag tag) { super.readAdditionalSaveData(tag); setPersistenceRequired(); }
+}

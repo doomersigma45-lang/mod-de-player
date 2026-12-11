@@ -31,6 +31,7 @@ class ModSetupEvents {
 
     @SubscribeEvent static void attributes(EntityAttributeCreationEvent event) {
         event.put(ModEntities.PARASITE_PLAYER.get(), ParasitePlayerEntity.createAttributes().build());
+        event.put(ModEntities.STALKER.get(), br.codex.parasiteassistant.entity.StalkerEntity.createAttributes().build());
     }
 }
 
@@ -93,6 +94,7 @@ class GameplayEvents {
     }
 
     private static void ensureAssistant(ServerPlayer player) {
+        if (StalkerWorld.get(player.serverLevel()).isTransformed()) return; // o assistente virou o stalker
         net.minecraft.nbt.CompoundTag data = data(player);
         if (data.getBoolean(ASSISTANT_ACTIVE)) return;
         ParasitePlayerEntity assistant = ModEntities.PARASITE_PLAYER.get().create(player.serverLevel());
