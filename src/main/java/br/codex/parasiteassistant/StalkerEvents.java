@@ -23,7 +23,7 @@ import java.util.List;
 public class StalkerEvents {
     /** Pillagers e variantes param de surgir naturalmente (patrulhas, spawn natural e postos). */
     @SubscribeEvent public static void noRaiders(MobSpawnEvent.FinalizeSpawn event) {
-        if (!(event.getLevel().getLevel() instanceof ServerLevel level)) return;
+        ServerLevel level = event.getLevel().getLevel();
         var mob = event.getEntity();
         boolean raider = mob instanceof Pillager || mob instanceof Vindicator || mob instanceof Evoker
                 || mob instanceof Illusioner || mob instanceof Ravager;
