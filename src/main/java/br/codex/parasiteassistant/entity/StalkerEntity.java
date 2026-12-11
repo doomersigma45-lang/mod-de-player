@@ -111,7 +111,7 @@ public class StalkerEntity extends Monster {
     }
 
     private void updateStalking() {
-        stalked = level().getNearestPlayer(this, 64.0D);
+        stalked = level().getNearestPlayer(getX(), getY(), getZ(), 64.0D, e -> e instanceof Player pl && !pl.isSpectator() && pl.isAlive());
         if (stalked == null) return;
         double d = distanceTo(stalked);
         if (getTarget() == null) {

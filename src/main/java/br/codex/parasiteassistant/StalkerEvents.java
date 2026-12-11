@@ -28,6 +28,12 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import br.codex.parasiteassistant.entity.ModEntities;
 import br.codex.parasiteassistant.entity.StalkerEntity;
 
+import com.mojang.brigadier.CommandDispatcher;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraftforge.event.RegisterCommandsEvent;
+
 import java.util.List;
 
 /** Eventos do mundo depois que o assistente se transforma. */
@@ -87,7 +93,7 @@ public class StalkerEvents {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         if (player.tickCount % 100 != 77) return;
         ServerLevel level = player.serverLevel();
-        if (level.dimension() != Level.OVERWORLD || player.isCreative() || player.isSpectator()) return;
+        if (level.dimension() != Level.OVERWORLD || player.isSpectator()) return;
         StalkerWorld world = StalkerWorld.get(level);
         if (!world.isTransformed() || !world.naturalSpawns()) return;
         long now = level.getGameTime();
@@ -118,6 +124,10 @@ public class StalkerEvents {
     /** Cria um stalker (25% aranha) numa posição de superfície a essa distância do jogador; no modo ataque já vai atrás dele. */
     private static StalkerEntity spawnStalker(ServerLevel level, ServerPlayer player, double min, double max, boolean attack) {
         if (existingNearby(level, player) != null) return null;
+        return spawnStalkerForced(level, player, min, max, attack);
+    }
+
+    private static StalkerEntity spawnStalkerForced(ServerLevel level, ServerPlayer player, double min, double max, boolean attack) {
         double angle = level.random.nextDouble() * Math.PI * 2.0D;
         double dist = min + level.random.nextDouble() * (max - min);
         BlockPos column = BlockPos.containing(player.getX() + Math.cos(angle) * dist, 0, player.getZ() + Math.sin(angle) * dist);
@@ -141,5 +151,44 @@ public class StalkerEvents {
             if (event.getEntity().getItemBySlot(slot).getItem() instanceof ArmorItem armor && armor.getMaterial() == ArmorMaterials.NETHERITE) pieces++;
         }
         if (pieces > 0) event.setAmount(event.getAmount() * (1.0F - 0.1875F * pieces));
+    }
+
+    // ---- comando de teste/diagnóstico: /stalkerevent status|enable|stalk|attack ----
+    @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
+        CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
+        d.register(Commands.literal("stalkerevent").requires(src -> src.hasPermission(2))
+                .then(Commands.literal("status").executes(ctx -> {
+                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                    ServerLevel level = p.serverLevel();
+                    StalkerWorld w = StalkerWorld.get(level);
+                    long now = level.getGameTime();
+                    ctx.getSource().sendSuccess(() -> Component.literal("Transformado: " + w.isTransformed() + " | surgimentos naturais: " + w.naturalSpawns()
+                            + " | stalkear em " + Math.max(0, (w.nextStalk() - now) / 20) + "s | atacar em " + Math.max(0, (w.nextAttack() - now) / 20)
+                            + "s | stalker por perto: " + (existingNearby(level, p) != null)), false);
+                    return 1;
+                }))
+                .then(Commands.literal("enable").executes(ctx -> {
+                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                    ServerLevel level = p.serverLevel();
+                    StalkerWorld w = StalkerWorld.get(level);
+                    w.setTransformed(true);
+                    w.setNaturalSpawns(true);
+                    w.setNextStalk(level.getGameTime() + 600L);
+                    w.setNextAttack(level.getGameTime() + 1200L);
+                    ctx.getSource().sendSuccess(() -> Component.literal("Surgimentos naturais ativados: stalkear em 30s, atacar em 60s."), true);
+                    return 1;
+                }))
+                .then(Commands.literal("stalk").executes(ctx -> {
+                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                    boolean ok = spawnStalkerForced(p.serverLevel(), p, 40.0D, 56.0D, false) != null;
+                    ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Stalker surgiu para stalkear." : "Sem lugar para surgir agora, tente de novo."), false);
+                    return 1;
+                }))
+                .then(Commands.literal("attack").executes(ctx -> {
+                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                    boolean ok = spawnStalkerForced(p.serverLevel(), p, 28.0D, 40.0D, true) != null;
+                    ctx.getSource().sendSuccess(() -> Component.literal(ok ? "Stalker surgiu para atacar." : "Sem lugar para surgir agora, tente de novo."), false);
+                    return 1;
+                })));
     }
 }
