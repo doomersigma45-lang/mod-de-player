@@ -47,6 +47,8 @@ public class StalkerEntity extends Monster {
     private boolean grabbing;
     private int grabTicks, grabCooldown = 60, breakCooldown, placeCooldown, stillTicks;
     private Vec3 last;
+    private boolean hadTarget;
+    private int stareCooldown = 200;
 
     public StalkerEntity(EntityType<? extends StalkerEntity> type, Level level) {
         super(type, level);
@@ -80,6 +82,10 @@ public class StalkerEntity extends Monster {
         @Override public void tick() {
             double d = distanceTo(stalked);
             getLookControl().setLookAt(stalked, 30.0F, 30.0F);
+            if (stareCooldown-- <= 0 && d < 45.0D) {
+                playSound(br.codex.parasiteassistant.ModSounds.STALKER_STARE.get(), 2.0F, 1.0F);
+                stareCooldown = 1200;
+            }
             if (d > STALK_FAR) {
                 getNavigation().moveTo(stalked, 1.0D);
             } else {
@@ -97,6 +103,9 @@ public class StalkerEntity extends Monster {
 
         if (tickCount % 10 == 0) updateStalking();
         LivingEntity target = getTarget();
+        boolean has = target != null;
+        if (has && !hadTarget) playSound(br.codex.parasiteassistant.ModSounds.STALKER_SCREAM.get(), 3.0F, 1.0F); // grito ao começar a atacar
+        hadTarget = has;
         if (target != null && (!target.isAlive() || target.isRemoved())) { setTarget(null); target = null; }
 
         Vec3 pos = position();
@@ -218,6 +227,10 @@ public class StalkerEntity extends Monster {
     @Override public boolean canBeAffected(MobEffectInstance effect) {
         return effect.getEffect() != MobEffects.POISON && super.canBeAffected(effect);
     }
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return br.codex.parasiteassistant.ModSounds.STALKER_IDLE.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) { return br.codex.parasiteassistant.ModSounds.STALKER_HIT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return br.codex.parasiteassistant.ModSounds.STALKER_DEATH.get(); }
+    @Override public int getAmbientSoundInterval() { return 240; }
     @Override public boolean canBreatheUnderwater() { return true; }
     @Override public boolean shouldDespawnInPeaceful() { return false; }
     @Override public boolean removeWhenFarAway(double distance) { return false; }

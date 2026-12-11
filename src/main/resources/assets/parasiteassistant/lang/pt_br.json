@@ -14,5 +14,10 @@
   "item.parasiteassistant.molten_netherite_bucket": "Balde de Netherite Líquido",
   "block.parasiteassistant.molten_netherite": "Netherite Líquido",
   "key.parasiteassistant.call": "Chamar o assistente",
-  "key.categories.parasiteassistant": "Parasite Assistant"
+  "key.categories.parasiteassistant": "Parasite Assistant",
+  "subtitles.parasiteassistant.stalker_idle": "Stalker resmunga",
+  "subtitles.parasiteassistant.stalker_hit": "Stalker é ferido",
+  "subtitles.parasiteassistant.stalker_death": "Stalker morre",
+  "subtitles.parasiteassistant.stalker_scream": "Stalker grita",
+  "subtitles.parasiteassistant.stalker_stare": "Stalker observa"
 }

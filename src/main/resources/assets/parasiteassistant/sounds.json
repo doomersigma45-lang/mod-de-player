@@ -1,0 +1,71 @@
+{
+  "stalker_idle": {
+    "subtitle": "subtitles.parasiteassistant.stalker_idle",
+    "sounds": [
+      {
+        "name": "parasiteassistant:stalker/idle1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "parasiteassistant:stalker/idle2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "parasiteassistant:stalker/idle5",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "stalker_hit": {
+    "subtitle": "subtitles.parasiteassistant.stalker_hit",
+    "sounds": [
+      {
+        "name": "parasiteassistant:stalker/hit1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "parasiteassistant:stalker/hit2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "parasiteassistant:stalker/hit3",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "parasiteassistant:stalker/hit4",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "stalker_death": {
+    "subtitle": "subtitles.parasiteassistant.stalker_death",
+    "sounds": [
+      {
+        "name": "parasiteassistant:stalker/death",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "stalker_scream": {
+    "subtitle": "subtitles.parasiteassistant.stalker_scream",
+    "sounds": [
+      {
+        "name": "parasiteassistant:stalker/scream1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "parasiteassistant:stalker/scream3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "stalker_stare": {
+    "subtitle": "subtitles.parasiteassistant.stalker_stare",
+    "sounds": [
+      {
+        "name": "parasiteassistant:stalker/stare",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}

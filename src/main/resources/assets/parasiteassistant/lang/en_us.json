@@ -14,5 +14,10 @@
   "item.parasiteassistant.molten_netherite_bucket": "Molten Netherite Bucket",
   "block.parasiteassistant.molten_netherite": "Molten Netherite",
   "key.parasiteassistant.call": "Call the assistant",
-  "key.categories.parasiteassistant": "Parasite Assistant"
+  "key.categories.parasiteassistant": "Parasite Assistant",
+  "subtitles.parasiteassistant.stalker_idle": "Stalker groans",
+  "subtitles.parasiteassistant.stalker_hit": "Stalker hurt",
+  "subtitles.parasiteassistant.stalker_death": "Stalker dies",
+  "subtitles.parasiteassistant.stalker_scream": "Stalker screams",
+  "subtitles.parasiteassistant.stalker_stare": "Stalker stares"
 }

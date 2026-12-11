@@ -48,6 +48,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 - **Spider Stalker** (variante, 25% de chance na transformação): igual ao Stalker, mas com tórax, abdômen e 8 patas de aranha no lugar da cintura e das pernas. Escala paredes, **não coloca blocos** e solta **teia** no jogador (teias temporárias no lugar dele e lentidão).
 - Quando um stalker **mata o jogador, ele some**. Depois da transformação, stalkers **surgem sozinhos** até que um deles seja **morto**: um para **stalkear** o jogador a cada **5 a 15 minutos** (a 40-56 blocos) e outro para **atacar** a cada **7 a 20 minutos** (a 28-40 blocos, já indo atrás dele; se já houver um stalker por perto, ele é que parte para o ataque).
 - **Diagnóstico** (precisa ser operador): `/stalkerevent status` mostra se os surgimentos estão ativos e quanto falta; `/stalkerevent enable` ativa (stalkear em 30 s, atacar em 60 s); `/stalkerevent stalk` e `/stalkerevent attack` forçam o surgimento agora. Os surgimentos só começam depois da transformação do assistente (um stalker criado com `/summon` não conta) e param se um stalker morrer.
+- **Sons** (Stalker e Spider Stalker): grunhido aleatório parado, som de ferido, de morte, grito ao começar a atacar e o som de observar enquanto te stalkeia. Os arquivos `idle3`, `idle4`, `scream2` e `scream4` eram silenciosos e ficaram de fora.
 - Para testar: `/summon parasiteassistant:stalker` ou `/summon parasiteassistant:spider_stalker`.
 
 ## Espada Suprema e armadura de netherite
@@ -92,7 +93,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.17.1.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.18.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

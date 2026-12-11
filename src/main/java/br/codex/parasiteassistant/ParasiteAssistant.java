@@ -14,6 +14,7 @@ public class ParasiteAssistant {
         br.codex.parasiteassistant.network.ModNetwork.register();
         ModEntities.ENTITY_TYPES.register(bus);
         br.codex.parasiteassistant.menu.ModMenus.MENUS.register(bus);
+        ModSounds.register(bus);
         br.codex.parasiteassistant.fluid.ModFluids.register(bus);
         br.codex.parasiteassistant.block.ModBlocks.BLOCKS.register(bus);
         br.codex.parasiteassistant.block.ModBlocks.BLOCK_ENTITIES.register(bus);
