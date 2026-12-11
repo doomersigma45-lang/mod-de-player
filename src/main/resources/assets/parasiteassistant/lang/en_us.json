@@ -12,5 +12,7 @@
   "item.parasiteassistant.nether_compass": "Nether Compass",
   "item.parasiteassistant.molten_netherite": "Molten Netherite",
   "item.parasiteassistant.molten_netherite_bucket": "Molten Netherite Bucket",
-  "block.parasiteassistant.molten_netherite": "Molten Netherite"
+  "block.parasiteassistant.molten_netherite": "Molten Netherite",
+  "key.parasiteassistant.call": "Call the assistant",
+  "key.categories.parasiteassistant": "Parasite Assistant"
 }

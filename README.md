@@ -64,6 +64,10 @@ Com o humor acima de 69 e o assistente por perto, ele guia você (cada passo é 
 4. Ao fazer os 2 blocos: pede para esquentar na **fornalha**. O bloco de netherite vira **Netherite Líquido** (item que, colocado, vira o fluido).
 5. Pegue o fluido com um **balde** e **clique no assistente com o balde**: ele vira a **versão de netherite** (textura nova, 1100 de vida, 70 de dano, armadura 20 e resistência a knockback, 25% menos dano, imune a fogo/lava, humor 100, sem cansaço e raramente perde humor).
 
+## Tecla K
+
+A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o assistente para perto de você, mesmo de outra dimensão (não funciona se ele estiver em modo terror).
+
 ## Inventário e arco
 
 - No menu (clique direito), **Inventário** abre uma tela com 4 slots de armadura, mão principal, mão secundária e o estoque (9 slots). O que ele veste aparece no corpo, a armadura conta como defesa e as armas dão dano. Ele mantém tudo (armadura, mãos e estoque) quando morre e volta com os itens.
@@ -87,7 +91,7 @@ Com o humor acima de 69 e o assistente por perto, ele guia você (cada passo é 
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.16.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.17.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

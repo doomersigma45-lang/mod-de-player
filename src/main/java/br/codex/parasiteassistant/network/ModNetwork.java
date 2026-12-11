@@ -12,6 +12,7 @@ public final class ModNetwork {
 
     public static void register() {
         CHANNEL.registerMessage(0, ActionPacket.class, ActionPacket::encode, ActionPacket::decode, ActionPacket::handle);
+        CHANNEL.registerMessage(1, CallPacket.class, CallPacket::encode, CallPacket::decode, CallPacket::handle);
     }
 
     private ModNetwork() { }

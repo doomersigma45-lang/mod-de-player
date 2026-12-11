@@ -12,5 +12,7 @@
   "item.parasiteassistant.nether_compass": "Bússola do Nether",
   "item.parasiteassistant.molten_netherite": "Netherite Líquido",
   "item.parasiteassistant.molten_netherite_bucket": "Balde de Netherite Líquido",
-  "block.parasiteassistant.molten_netherite": "Netherite Líquido"
+  "block.parasiteassistant.molten_netherite": "Netherite Líquido",
+  "key.parasiteassistant.call": "Chamar o assistente",
+  "key.categories.parasiteassistant": "Parasite Assistant"
 }

@@ -23,6 +23,14 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = ParasiteAssistant.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ClientSetup {
+    /** Tecla K: chama o assistente (ele se teletransporta para perto do jogador). */
+    public static final net.minecraft.client.KeyMapping CALL_KEY = new net.minecraft.client.KeyMapping(
+            "key.parasiteassistant.call", com.mojang.blaze3d.platform.InputConstants.KEY_K, "key.categories.parasiteassistant");
+
+    @SubscribeEvent public static void registerKeys(net.minecraftforge.client.event.RegisterKeyMappingsEvent event) {
+        event.register(CALL_KEY);
+    }
+
     @SubscribeEvent public static void registerMoodOverlay(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("parasiteassistant_mood", ClientSetup::renderMood);
     }

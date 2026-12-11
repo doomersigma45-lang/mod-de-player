@@ -26,5 +26,16 @@ public final class AssistantData {
         return data;
     }
 
+    /** Procura o assistente do jogador em todas as dimensões carregadas. */
+    public static br.codex.parasiteassistant.entity.ParasitePlayerEntity find(ServerPlayer player) {
+        for (net.minecraft.server.level.ServerLevel level : player.server.getAllLevels()) {
+            for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
+                if (entity instanceof br.codex.parasiteassistant.entity.ParasitePlayerEntity a && a.isAlive() && !a.isRemoved()
+                        && player.getUUID().equals(a.getOwnerUUID())) return a;
+            }
+        }
+        return null;
+    }
+
     private AssistantData() { }
 }
