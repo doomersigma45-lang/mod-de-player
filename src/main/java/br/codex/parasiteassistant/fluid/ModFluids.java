@@ -50,7 +50,7 @@ public final class ModFluids {
     public static final RegistryObject<FlowingFluid> MOLTEN_FLOWING = FLUIDS.register("flowing_molten_netherite",
             () -> new ForgeFlowingFluid.Flowing(ModFluids.MOLTEN_PROPS));
 
-    public static final RegistryObject<Block> MOLTEN_BLOCK = ModBlocks.BLOCKS.register("molten_netherite",
+    public static final RegistryObject<LiquidBlock> MOLTEN_BLOCK = ModBlocks.BLOCKS.register("molten_netherite",
             () -> new LiquidBlock(ModFluids.MOLTEN_SOURCE, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
                     .replaceable().noCollission().strength(100.0F).noLootTable().liquid().pushReaction(PushReaction.DESTROY)
                     .lightLevel(s -> 6)));
