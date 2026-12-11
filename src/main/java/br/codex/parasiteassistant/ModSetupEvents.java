@@ -27,6 +27,9 @@ class ModSetupEvents {
             event.accept(br.codex.parasiteassistant.block.ModBlocks.TV_ITEM);
             event.accept(ModItems.TV_REMOTE);
         }
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(ModItems.SUPREME_SWORD);
+        }
     }
 
     @SubscribeEvent static void attributes(EntityAttributeCreationEvent event) {

@@ -12,5 +12,7 @@ public final class ModItems {
             "adam_sandler_photo", () -> new AdamSandlerPhotoItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> TV_REMOTE = ITEMS.register(
             "tv_remote", () -> new TvRemoteItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> SUPREME_SWORD = ITEMS.register(
+            "supreme_sword", () -> new SupremeSwordItem(new Item.Properties().stacksTo(1)));
     private ModItems() { }
 }

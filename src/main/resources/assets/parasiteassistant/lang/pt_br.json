@@ -7,5 +7,6 @@
   "message.parasiteassistant.tv_off": "TV desligada",
   "message.parasiteassistant.tv_none": "Nenhuma TV por perto",
   "entity.parasiteassistant.stalker": "Stalker",
-  "entity.parasiteassistant.spider_stalker": "Spider Stalker"
+  "entity.parasiteassistant.spider_stalker": "Spider Stalker",
+  "item.parasiteassistant.supreme_sword": "Espada Suprema"
 }

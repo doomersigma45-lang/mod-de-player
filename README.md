@@ -46,7 +46,13 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 - Ele **persegue** o jogador de longe, observando de longe, e corre até o jogador se ele chegar perto (18 blocos) ou o ferir.
 - Depois da transformação, **pillagers e variantes** (pillager, vindicator, evoker, illusioner, ravager) param de surgir naturalmente, e as **vilas ficam abandonadas**: os aldeões perto do jogador viram zumbis aldeões.
 - **Spider Stalker** (variante, 25% de chance na transformação): igual ao Stalker, mas com tórax, abdômen e 8 patas de aranha no lugar da cintura e das pernas. Escala paredes, **não coloca blocos** e solta **teia** no jogador (teias temporárias no lugar dele e lentidão).
+- Quando um stalker **mata o jogador, ele some**. Depois da transformação, stalkers **surgem sozinhos** (a cerca de 40 a 56 blocos) para perseguir ou atacar o jogador, e isso só para quando um stalker for **morto**.
 - Para testar: `/summon parasiteassistant:stalker` ou `/summon parasiteassistant:spider_stalker`.
+
+## Espada Suprema e armadura de netherite
+
+- **Espada Suprema** (nome roxo/épico): receita sem forma com uma espada de netherite, uma de ferro e uma de diamante. 80 de dano, 5000 de durabilidade, e quem a segura na mão ganha **Resistência III** e **Força II** (a Força soma +6 de dano).
+- **Armadura de netherite**: cada peça reduz 5% do dano, e o conjunto completo reduz 20% (além da proteção normal).
 
 ## Inventário e arco
 
@@ -71,7 +77,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.13.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.14.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
