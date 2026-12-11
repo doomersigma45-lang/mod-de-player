@@ -53,11 +53,13 @@ public class ClientSetup {
 
     @SubscribeEvent public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(StalkerModel.LAYER, StalkerModel::createBodyLayer);
+        event.registerLayerDefinition(SpiderStalkerModel.LAYER, SpiderStalkerModel::createBodyLayer);
     }
 
     @SubscribeEvent public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.PARASITE_PLAYER.get(), ParasitePlayerRenderer::new);
         event.registerEntityRenderer(ModEntities.STALKER.get(), StalkerRenderer::new);
+        event.registerEntityRenderer(ModEntities.SPIDER_STALKER.get(), SpiderStalkerRenderer::new);
     }
 
     private static class ParasitePlayerRenderer extends HumanoidMobRenderer<ParasitePlayerEntity, PlayerModel<ParasitePlayerEntity>> {
@@ -101,5 +103,16 @@ public class ClientSetup {
             pose.scale(0.95F, 1.3F, 0.95F);
         }
         @Override public ResourceLocation getTextureLocation(br.codex.parasiteassistant.entity.StalkerEntity entity) { return TEXTURE; }
+    }
+
+    private static class SpiderStalkerRenderer extends net.minecraft.client.renderer.entity.MobRenderer<br.codex.parasiteassistant.entity.SpiderStalkerEntity, SpiderStalkerModel> {
+        private static final ResourceLocation TEXTURE = new ResourceLocation(ParasiteAssistant.MODID, "textures/entity/spider_stalker.png");
+        SpiderStalkerRenderer(EntityRendererProvider.Context context) {
+            super(context, new SpiderStalkerModel(context.bakeLayer(SpiderStalkerModel.LAYER)), 1.0F);
+        }
+        @Override protected void scale(br.codex.parasiteassistant.entity.SpiderStalkerEntity entity, com.mojang.blaze3d.vertex.PoseStack pose, float partial) {
+            pose.scale(1.1F, 1.1F, 1.1F);
+        }
+        @Override public ResourceLocation getTextureLocation(br.codex.parasiteassistant.entity.SpiderStalkerEntity entity) { return TEXTURE; }
     }
 }

@@ -142,7 +142,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
     /** Ao chegar em -100 de humor ele se transforma no Stalker (para sempre neste mundo). */
     private void transformIntoStalker() {
         if (!(level() instanceof net.minecraft.server.level.ServerLevel server) || isRemoved()) return;
-        StalkerEntity stalker = ModEntities.STALKER.get().create(server);
+        // 25% das vezes a transformação é a variante aranha
+        StalkerEntity stalker = (random.nextInt(4) == 0 ? ModEntities.SPIDER_STALKER.get() : ModEntities.STALKER.get()).create(server);
         if (stalker == null) return;
         for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.values()) {
             ItemStack worn = getItemBySlot(slot);

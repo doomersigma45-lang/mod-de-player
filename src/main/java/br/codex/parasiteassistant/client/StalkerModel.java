@@ -61,7 +61,7 @@ public class StalkerModel extends EntityModel<StalkerEntity> {
         return LayerDefinition.create(mesh, 64, 64);
     }
 
-    private static void arm(PartDefinition root, String name, float x, int u1, int v1, int u2, int v2) {
+    static void arm(PartDefinition root, String name, float x, int u1, int v1, int u2, int v2) {
         PartDefinition a = root.addOrReplaceChild(name, CubeListBuilder.create().texOffs(u1, v1).addBox(-1.0F, 0.0F, -1.0F, 2, 8, 2), PartPose.offset(x, -2.0F, 0.0F));
         PartDefinition f = a.addOrReplaceChild("forearm", CubeListBuilder.create().texOffs(u2, v2).addBox(-1.0F, 0.0F, -1.0F, 2, 9, 2), PartPose.offset(0.0F, 8.0F, 0.0F));
         f.addOrReplaceChild("claws", CubeListBuilder.create().texOffs(48, 16).addBox(-1.0F, 0.0F, -1.0F, 1, 4, 1)

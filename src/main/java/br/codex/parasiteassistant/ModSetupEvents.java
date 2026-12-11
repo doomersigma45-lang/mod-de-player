@@ -31,6 +31,7 @@ class ModSetupEvents {
 
     @SubscribeEvent static void attributes(EntityAttributeCreationEvent event) {
         event.put(ModEntities.PARASITE_PLAYER.get(), ParasitePlayerEntity.createAttributes().build());
+        event.put(ModEntities.SPIDER_STALKER.get(), br.codex.parasiteassistant.entity.StalkerEntity.createAttributes().build());
         event.put(ModEntities.STALKER.get(), br.codex.parasiteassistant.entity.StalkerEntity.createAttributes().build());
     }
 }

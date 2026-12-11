@@ -184,7 +184,7 @@ public class StalkerEntity extends Monster {
             }
             if (any) { breakCooldown = 4; swing(InteractionHand.MAIN_HAND); return; }
         }
-        if (placeCooldown > 0) return;
+        if (placeCooldown > 0 || !placesBlocks()) return;
         boolean above = target.getY() > getY() + 1.5D;
         if (above && horizontal <= 6.0D) { // coluna
             if (onGround()) getJumpControl().jump();
@@ -194,6 +194,9 @@ public class StalkerEntity extends Monster {
             if (onGround() && level().getBlockState(front).canBeReplaced() && level().getBlockState(floor).canBeReplaced()) place(floor);
         }
     }
+
+    /** O Stalker coloca blocos (ponte/coluna); variantes podem desligar isso. */
+    protected boolean placesBlocks() { return true; }
 
     private boolean breakableBlock(BlockPos p) {
         BlockState s = level().getBlockState(p);
