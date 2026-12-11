@@ -100,23 +100,12 @@ public class StalkerEvents {
         level.addFreshEntity(stalker);
     }
 
-    /**
-     * Armadura de netherite: cada peça reduz 18,75% do dano (conjunto completo = 75%).
-     * Com o conjunto completo, golpes que matam de um ou poucos hits (dano bruto de 50% da vida máxima ou mais)
-     * são anulados em silêncio. Dano do vazio e de /kill continua valendo.
-     */
+    /** Armadura de netherite: cada peça reduz 18,75% do dano (conjunto completo = 75%). */
     @SubscribeEvent public static void netheriteArmor(LivingHurtEvent event) {
         int pieces = 0;
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             if (event.getEntity().getItemBySlot(slot).getItem() instanceof ArmorItem armor && armor.getMaterial() == ArmorMaterials.NETHERITE) pieces++;
         }
-        if (pieces == 0) return;
-        var victim = event.getEntity();
-        if (pieces == 4 && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
-                && event.getAmount() >= victim.getMaxHealth() * 0.5F) {
-            event.setCanceled(true);
-            return;
-        }
-        event.setAmount(event.getAmount() * (1.0F - 0.1875F * pieces));
+        if (pieces > 0) event.setAmount(event.getAmount() * (1.0F - 0.1875F * pieces));
     }
 }
