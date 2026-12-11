@@ -69,7 +69,8 @@ public class ClientSetup {
             addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                     new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
         }
-        @Override public ResourceLocation getTextureLocation(ParasitePlayerEntity entity) { return TEXTURE; }
+        private static final ResourceLocation NETHERITE_TEXTURE = new ResourceLocation(ParasiteAssistant.MODID, "textures/entity/parasite_player_netherite.png");
+        @Override public ResourceLocation getTextureLocation(ParasitePlayerEntity entity) { return entity.isNetherite() ? NETHERITE_TEXTURE : TEXTURE; }
 
     }
 

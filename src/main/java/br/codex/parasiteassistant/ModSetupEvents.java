@@ -26,6 +26,9 @@ class ModSetupEvents {
             event.accept(ModItems.ADAM_SANDLER_PHOTO);
             event.accept(br.codex.parasiteassistant.block.ModBlocks.TV_ITEM);
             event.accept(ModItems.TV_REMOTE);
+            event.accept(ModItems.NETHER_COMPASS);
+            event.accept(br.codex.parasiteassistant.fluid.ModFluids.MOLTEN_ITEM);
+            event.accept(br.codex.parasiteassistant.fluid.ModFluids.MOLTEN_BUCKET);
         }
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(ModItems.SUPREME_SWORD);
@@ -76,7 +79,7 @@ class GameplayEvents {
         assistant.setTarget(assistant.isTerrorMode() ? player : null);
     }
 
-    private static ParasitePlayerEntity findAssistant(ServerPlayer player) {
+    static ParasitePlayerEntity findAssistant(ServerPlayer player) {
         for (net.minecraft.server.level.ServerLevel level : player.server.getAllLevels()) {
             for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
                 if (entity instanceof ParasitePlayerEntity a && a.isAlive() && !a.isRemoved()
@@ -105,6 +108,7 @@ class GameplayEvents {
         if (assistant == null) return;
         assistant.tame(player);
         assistant.setOwnerUUID(player.getUUID());
+        if (data.getBoolean(AssistantData.NETHERITE)) assistant.setNetherite(true);
         assistant.setMoodFromSave(data.contains(ASSISTANT_MOOD) ? data.getInt(ASSISTANT_MOOD) : 70);
         if (data.contains(ASSISTANT_INVENTORY, 10)) { // devolve o que ele tinha antes de morrer
             assistant.loadInventoryTag(data.getCompound(ASSISTANT_INVENTORY));

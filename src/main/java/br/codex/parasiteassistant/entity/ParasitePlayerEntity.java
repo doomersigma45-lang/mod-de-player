@@ -103,6 +103,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
     private boolean resting;
     private final ParasiteCombat combat = new ParasiteCombat(this);
     private final RestActivities activities = new RestActivities(this);
+    private static final EntityDataAccessor<Boolean> NETHERITE = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> FLOWER = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final double ARROW_SPEED = 2.6D;
     private final List<Shot> shots = new ArrayList<>();
@@ -138,7 +139,25 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 .add(Attributes.FOLLOW_RANGE, 32.0D).add(Attributes.ARMOR, 5.0D);
     }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); entityData.define(FLOWER, false); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); entityData.define(FLOWER, false); entityData.define(NETHERITE, false); }
+    public boolean isNetherite() { return entityData.get(NETHERITE); }
+    @Override public boolean fireImmune() { return isNetherite() || super.fireImmune(); }
+
+    /** Forma de netherite: bem mais forte e resistente, humor altíssimo, sem cansaço e raramente perde humor. */
+    public void setNetherite(boolean value) {
+        entityData.set(NETHERITE, value);
+        if (!value) return;
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(1100.0D);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(70.0D);
+        getAttribute(Attributes.ARMOR).setBaseValue(20.0D);
+        getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(12.0D);
+        getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0D);
+        setHealth(getMaxHealth());
+    }
+
+    @Override protected void actuallyHurt(DamageSource source, float amount) {
+        super.actuallyHurt(source, isNetherite() ? amount * 0.75F : amount);
+    }
     /** Ao chegar em -100 de humor ele se transforma no Stalker (para sempre neste mundo). */
     private void transformIntoStalker() {
         if (!(level() instanceof net.minecraft.server.level.ServerLevel server) || isRemoved()) return;
@@ -226,6 +245,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
     public void changeMood(int amount) {
         if (level().isClientSide) return;
         if (amount > 0 && getMood() <= -100) return; // em -100 o humor não aumenta mais
+        if (amount < 0 && isNetherite() && random.nextInt(10) != 0) return; // netherite: raramente perde humor
         boolean wasTerror = isTerrorMode();
         setMoodFromSave(getMood() + amount);
         if (getOwner() instanceof ServerPlayer owner) {
@@ -391,6 +411,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
 
     /** Sem descansar por muito tempo ele reclama no chat e o humor cai, até ele perder a paciência e atacar o jogador. */
     private void tickTiredness() {
+        if (isNetherite()) { tiredTicks = 0; complaints = 0; return; }
         if (resting) {
             tiredTicks = Math.max(0, tiredTicks - 10);
             if (tiredTicks == 0) complaints = 0;
@@ -687,7 +708,9 @@ public class ParasitePlayerEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (isOwnedBy(player)) {
-            if (held.is(ModItems.ADAM_SANDLER_PHOTO.get())) {
+            if (held.is(br.codex.parasiteassistant.fluid.ModFluids.MOLTEN_BUCKET.get())) {
+                ascend(player, held);
+            } else if (held.is(ModItems.ADAM_SANDLER_PHOTO.get())) {
                 useAdamSandlerPhoto(player, held);
             } else if (held.is(Items.ROTTEN_FLESH) || held.is(Items.SPIDER_EYE)) {
                 if (!level().isClientSide) {
@@ -705,6 +728,21 @@ public class ParasitePlayerEntity extends TamableAnimal {
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Balde de netherite líquido: transforma o assistente na versão de netherite. */
+    private void ascend(Player player, ItemStack bucket) {
+        if (level().isClientSide) return;
+        if (isNetherite()) { player.displayClientMessage(Component.literal("Ele já é de netherite."), true); return; }
+        if (!player.getAbilities().instabuild) player.setItemInHand(InteractionHand.MAIN_HAND.equals(player.getUsedItemHand()) ? InteractionHand.MAIN_HAND : player.getUsedItemHand(), new ItemStack(Items.BUCKET));
+        setNetherite(true);
+        setMoodFromSave(100);
+        if (player instanceof ServerPlayer owner) br.codex.parasiteassistant.AssistantData.of(owner).putBoolean(br.codex.parasiteassistant.AssistantData.NETHERITE, true);
+        playSound(net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_BREAK, 1.5F, 0.6F);
+        if (level() instanceof net.minecraft.server.level.ServerLevel server) {
+            server.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, getX(), getY() + 1.0D, getZ(), 30, 0.4D, 0.8D, 0.4D, 0.1D);
+        }
+        sayToOwner("Sinto o netherite correndo em mim... Estou muito mais forte! E não preciso mais descansar.");
     }
 
     /** Adam Sandler Photo: +35 de humor. Chamado pelo mobInteract, que é quem recebe o clique direito. */
@@ -771,13 +809,13 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); tag.putInt("TiredTicks", tiredTicks); tag.putInt("Complaints", complaints); tag.putBoolean("Resting", resting); ContainerHelper.saveAllItems(tag, stash);
+        super.addAdditionalSaveData(tag); tag.putInt("Mood", getMood()); tag.putInt("GiftCooldown", giftCooldown); tag.putInt("CollectMode", collectMode); tag.putBoolean("DeliverPending", deliverPending); tag.putBoolean("StatsV2", true); tag.putInt("TiredTicks", tiredTicks); tag.putInt("Complaints", complaints); tag.putBoolean("Resting", resting); tag.putBoolean("Netherite", isNetherite()); ContainerHelper.saveAllItems(tag, stash);
     }
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("Mood")) setMoodFromSave(tag.getInt("Mood"));
         giftCooldown = tag.getInt("GiftCooldown"); collectMode = tag.getInt("CollectMode"); deliverPending = tag.getBoolean("DeliverPending");
-        tiredTicks = tag.getInt("TiredTicks"); complaints = tag.getInt("Complaints"); resting = tag.getBoolean("Resting");
+        tiredTicks = tag.getInt("TiredTicks"); complaints = tag.getInt("Complaints"); resting = tag.getBoolean("Resting"); if (tag.getBoolean("Netherite")) setNetherite(true);
         if (!tag.getBoolean("StatsV2")) { // assistente de versão antiga: aplica os novos atributos
             AttributeInstance health = getAttribute(Attributes.MAX_HEALTH);
             if (health != null) health.setBaseValue(550.0D);

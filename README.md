@@ -54,6 +54,16 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 - **Espada Suprema** (nome roxo/épico): receita sem forma com uma espada de netherite, uma de ferro e uma de diamante. 80 de dano, 5000 de durabilidade, e quem a segura na mão ganha **Resistência III** e **Força II** (a Força soma +6 de dano).
 - **Armadura de netherite**: cada peça reduz 18,75% do dano, e o conjunto completo reduz **75%** (além da proteção normal). Não anula dano, só reduz.
 
+## Missão do netherite
+
+Com o humor acima de 69 e o assistente por perto, ele guia você (cada passo é entregue uma vez):
+
+1. Ao conseguir uma **peça de armadura de ferro**: ele dropa **15 obsidianas, um isqueiro e a Bússola do Nether**.
+2. **Bússola do Nether**: na mão, mostra na tela a distância até o detrito ancestral mais próximo (carregado, até ~48 blocos).
+3. Ao conseguir um **lingote de netherite**: ele dropa **7 moldes de melhoria de netherite** e pede **dois blocos de netherite**.
+4. Ao fazer os 2 blocos: pede para esquentar na **fornalha**. O bloco de netherite vira **Netherite Líquido** (item que, colocado, vira o fluido).
+5. Pegue o fluido com um **balde** e **clique no assistente com o balde**: ele vira a **versão de netherite** (textura nova, 1100 de vida, 70 de dano, armadura 20 e resistência a knockback, 25% menos dano, imune a fogo/lava, humor 100, sem cansaço e raramente perde humor).
+
 ## Inventário e arco
 
 - No menu (clique direito), **Inventário** abre uma tela com 4 slots de armadura, mão principal, mão secundária e o estoque (9 slots). O que ele veste aparece no corpo, a armadura conta como defesa e as armas dão dano. Ele mantém tudo (armadura, mãos e estoque) quando morre e volta com os itens.
@@ -77,7 +87,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.14.2.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.15.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

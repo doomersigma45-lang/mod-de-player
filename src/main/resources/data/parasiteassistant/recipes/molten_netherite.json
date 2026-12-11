@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "minecraft:netherite_block"
+  },
+  "result": "parasiteassistant:molten_netherite",
+  "experience": 2.0,
+  "cookingtime": 1200
+}

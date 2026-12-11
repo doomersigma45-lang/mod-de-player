@@ -8,5 +8,9 @@
   "message.parasiteassistant.tv_none": "No TV nearby",
   "entity.parasiteassistant.stalker": "Stalker",
   "entity.parasiteassistant.spider_stalker": "Spider Stalker",
-  "item.parasiteassistant.supreme_sword": "Supreme Sword"
+  "item.parasiteassistant.supreme_sword": "Supreme Sword",
+  "item.parasiteassistant.nether_compass": "Nether Compass",
+  "item.parasiteassistant.molten_netherite": "Molten Netherite",
+  "item.parasiteassistant.molten_netherite_bucket": "Molten Netherite Bucket",
+  "block.parasiteassistant.molten_netherite": "Molten Netherite"
 }

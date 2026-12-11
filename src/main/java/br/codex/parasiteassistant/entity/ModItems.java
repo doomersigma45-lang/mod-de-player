@@ -14,5 +14,7 @@ public final class ModItems {
             "tv_remote", () -> new TvRemoteItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> SUPREME_SWORD = ITEMS.register(
             "supreme_sword", () -> new SupremeSwordItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> NETHER_COMPASS = ITEMS.register(
+            "nether_compass", () -> new NetherCompassItem(new Item.Properties().stacksTo(1)));
     private ModItems() { }
 }

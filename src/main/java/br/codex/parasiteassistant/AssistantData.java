@@ -10,6 +10,7 @@ public final class AssistantData {
     public static final String MOOD = "parasiteassistant_mood";
     public static final String RESPAWN_AT = "parasiteassistant_respawn_at";
     public static final String INVENTORY = "parasiteassistant_inventory";
+    public static final String NETHERITE = "parasiteassistant_netherite";
     public static final String UUID_KEY = "parasiteassistant_uuid";
 
     public static CompoundTag of(ServerPlayer player) {
