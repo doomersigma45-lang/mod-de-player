@@ -58,11 +58,31 @@ public class ClientSetup {
     private static class ParasitePlayerRenderer extends HumanoidMobRenderer<ParasitePlayerEntity, PlayerModel<ParasitePlayerEntity>> {
         private static final ResourceLocation TEXTURE = new ResourceLocation(ParasiteAssistant.MODID, "textures/entity/parasite_player.png");
         ParasitePlayerRenderer(EntityRendererProvider.Context context) { super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+            addLayer(new FlowerLayer(this));
             addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                     new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
         }
         @Override public ResourceLocation getTextureLocation(ParasitePlayerEntity entity) { return TEXTURE; }
 
     }
-}
 
+    /** Mostra um dente-de-leão na mão direita quando ele oferece uma flor. */
+    private static class FlowerLayer extends net.minecraft.client.renderer.entity.layers.RenderLayer<ParasitePlayerEntity, PlayerModel<ParasitePlayerEntity>> {
+        private static final net.minecraft.world.item.ItemStack FLOWER = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DANDELION);
+
+        FlowerLayer(net.minecraft.client.renderer.entity.RenderLayerParent<ParasitePlayerEntity, PlayerModel<ParasitePlayerEntity>> parent) { super(parent); }
+
+        @Override public void render(com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffer, int light,
+                                     ParasitePlayerEntity entity, float limbSwing, float limbSwingAmount, float partial, float age, float headYaw, float headPitch) {
+            if (!entity.isShowingFlower()) return;
+            pose.pushPose();
+            getParentModel().translateToHand(net.minecraft.world.entity.HumanoidArm.RIGHT, pose);
+            pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-90.0F));
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F));
+            pose.translate(1.0F / 16.0F, 0.125F, -0.625F);
+            Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer().renderItem(entity, FLOWER,
+                    net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, pose, buffer, light);
+            pose.popPose();
+        }
+    }
+}

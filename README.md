@@ -29,6 +29,14 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 
 - **Conversar**: no menu, escolha uma de 7 perguntas (ator favorito, origem do nome, série, por que é poderoso, animação, pillagers, villager favorito) e ele responde no chat. A janela fecha ao perguntar.
 
+## Atividades enquanto descansa
+
+Quando você manda ele **Descansar**, ele aproveita para (se o mobGriefing estiver ligado):
+
+- Fazer uma **plantaçãozinha** 3x3 (água no meio, trigo, cenoura e batata) perto dele e colher/replantar o que amadurecer.
+- Fazer um **cercado** 5x5 de cerca de carvalho e levar vacas, porcos, ovelhas e galinhas próximos para dentro; depois fecha o vão.
+- Oferecer um **dente-de-leão** a aldeões (chance menor) e ao vendedor ambulante (chance maior), igual o iron golem. Se ele mostrar a flor para um **iron golem**, o golem mostra a flor de volta.
+
 ## Inventário e arco
 
 - No menu (clique direito), **Inventário** abre uma tela com 4 slots de armadura, mão principal, mão secundária e o estoque (9 slots). O que ele veste aparece no corpo, a armadura conta como defesa e as armas dão dano. Ele mantém tudo (armadura, mãos e estoque) quando morre e volta com os itens.
@@ -52,7 +60,7 @@ Clique com o **botão direito** no parasite_player (sendo o dono) para abrir o m
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.9.2.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.10.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

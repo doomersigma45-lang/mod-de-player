@@ -102,6 +102,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
     private boolean deliverPending;
     private boolean resting;
     private final ParasiteCombat combat = new ParasiteCombat(this);
+    private final RestActivities activities = new RestActivities(this);
+    private static final EntityDataAccessor<Boolean> FLOWER = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final double ARROW_SPEED = 2.6D;
     private final List<Shot> shots = new ArrayList<>();
 
@@ -136,7 +138,9 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 .add(Attributes.FOLLOW_RANGE, 32.0D).add(Attributes.ARMOR, 5.0D);
     }
 
-    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); }
+    @Override protected void defineSynchedData() { super.defineSynchedData(); entityData.define(MOOD, 70); entityData.define(FLOWER, false); }
+    public boolean isShowingFlower() { return entityData.get(FLOWER); }
+    public void setShowingFlower(boolean v) { entityData.set(FLOWER, v); }
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.15D, true));
@@ -170,7 +174,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (giftCooldown > 0) giftCooldown--;
             if (!shots.isEmpty()) steerShots();
             combat.tick();
-            if (resting) tickResting();
+            if (resting) { tickResting(); activities.tick(); } else activities.stop();
             if (pickupCooldown > 0) pickupCooldown--;
             LivingEntity current = getTarget();
             if (current != null && (!current.isAlive() || current.isRemoved())) { // alvo morto/antigo (ex.: jogador que morreu)
