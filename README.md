@@ -52,7 +52,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 ## Espada Suprema e armadura de netherite
 
 - **Espada Suprema** (nome roxo/épico): receita sem forma com uma espada de netherite, uma de ferro e uma de diamante. 80 de dano, 5000 de durabilidade, e quem a segura na mão ganha **Resistência III** e **Força II** (a Força soma +6 de dano).
-- **Armadura de netherite**: cada peça reduz 5% do dano, e o conjunto completo reduz 20% (além da proteção normal).
+- **Armadura de netherite**: cada peça reduz 18,75% do dano, e o conjunto completo reduz **75%** (além da proteção normal). Com o conjunto completo, golpes que matam de um ou poucos hits (dano de 50% da vida máxima ou mais) são **anulados sem aviso**; só o vazio e `/kill` passam.
 
 ## Inventário e arco
 
@@ -77,7 +77,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.14.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.14.1.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
