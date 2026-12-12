@@ -8,6 +8,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.player.Player;
+import br.codex.parasiteassistant.entity.CorruptedAttackGoal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.GameRules;
@@ -75,11 +79,20 @@ public class CorruptionEvents {
         if (mob instanceof StalkerEntity || mob instanceof ParasitePlayerEntity || mob instanceof TamableAnimal) return;
         double l = step(StalkerWorld.get(level)) / 20.0D;
         if (l < 0.1D) return;
-        boost(mob, Attributes.ATTACK_DAMAGE, DAMAGE_ID, l);
+        boost(mob, Attributes.ATTACK_DAMAGE, DAMAGE_ID, l * 2.0D);
         boost(mob, Attributes.MOVEMENT_SPEED, SPEED_ID, l * 0.2D);
         boost(mob, Attributes.MAX_HEALTH, HEALTH_ID, l * 0.5D);
         mob.setHealth(mob.getMaxHealth());
+        // qualquer mob corrompido só quer atacar o jogador
+        if (mob instanceof PathfinderMob pm && AGGRESSIVE.add(pm)) {
+            pm.targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(pm, Player.class, 0, false, false, null));
+            if (pm.getAttribute(Attributes.ATTACK_DAMAGE) == null) {
+                pm.goalSelector.addGoal(1, new CorruptedAttackGoal(pm, (float) (3.0D + 7.0D * l)));
+            }
+        }
     }
+
+    private static final java.util.Set<Mob> AGGRESSIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     private static void boost(Mob mob, Attribute attribute, UUID id, double amount) {
         AttributeInstance inst = mob.getAttribute(attribute);
