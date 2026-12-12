@@ -1,0 +1,128 @@
+package br.codex.parasiteassistant;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.animal.horse.SkeletonHorse;
+import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.monster.Stray;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/** Comportamentos extras dos mobs corrompidos: escalam, quebram blocos e esqueletos montados com flechas teleguiadas. */
+@Mod.EventBusSubscriber(modid = ParasiteAssistant.MODID)
+public class CorruptedMobs {
+    private static final String ARROW_TAG = "parasiteassistant_homing";
+    private static final String MOUNT_TAG = "parasiteassistant_mounted";
+    private static final List<AbstractArrow> ARROWS = new ArrayList<>();
+
+    /** Chamado quando um mob entra no mundo já corrompido. */
+    static void onCorrupted(Mob mob, ServerLevel level) {
+        if (!(mob instanceof Skeleton || mob instanceof Stray) || mob.getPersistentData().getBoolean(MOUNT_TAG)) return;
+        mob.getPersistentData().putBoolean(MOUNT_TAG, true);
+        level.getServer().execute(() -> {
+            if (mob.isRemoved() || mob.isPassenger() || !level.isLoaded(mob.blockPosition())) return;
+            Mob mount = level.random.nextBoolean() ? EntityType.SKELETON_HORSE.create(level) : EntityType.SPIDER.create(level);
+            if (mount == null) return;
+            if (mount instanceof SkeletonHorse horse) horse.setTamed(true);
+            CorruptionEvents.AGGRESSIVE.add(mount); // a montaria não ganha ataque próprio
+            mount.moveTo(mob.getX(), mob.getY(), mob.getZ(), mob.getYRot(), 0.0F);
+            level.addFreshEntity(mount);
+            mob.startRiding(mount, true);
+        });
+    }
+
+    @SubscribeEvent public static void arrowJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide || !(event.getEntity() instanceof AbstractArrow arrow)) return;
+        if (arrow.getOwner() instanceof Mob owner && (owner instanceof Skeleton || owner instanceof Stray)
+                && CorruptionEvents.AGGRESSIVE.contains(owner)) {
+            arrow.getPersistentData().putBoolean(ARROW_TAG, true);
+            arrow.setNoGravity(true);
+            ARROWS.add(arrow);
+        }
+    }
+
+    @SubscribeEvent public static void homing(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Iterator<AbstractArrow> it = ARROWS.iterator();
+        while (it.hasNext()) {
+            AbstractArrow a = it.next();
+            if (a.isRemoved() || a.tickCount > 200 || (a.tickCount > 3 && a.getDeltaMovement().lengthSqr() < 0.01D)) { it.remove(); continue; }
+            Player p = a.level().getNearestPlayer(a, 48.0D);
+            if (p == null || p.isCreative() || p.isSpectator()) continue;
+            Vec3 old = a.getDeltaMovement();
+            double speed = Math.max(1.3D, old.length());
+            Vec3 want = p.getEyePosition().subtract(a.position()).normalize();
+            Vec3 dir = old.normalize().scale(0.5D).add(want.scale(0.5D)).normalize();
+            a.setDeltaMovement(dir.scale(speed));
+            a.hasImpulse = true;
+        }
+    }
+
+    /** Flechas desses esqueletos sempre causam 15 de dano (antes da armadura). */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void arrowDamage(LivingHurtEvent event) {
+        if (event.getSource().getDirectEntity() instanceof AbstractArrow a && a.getPersistentData().getBoolean(ARROW_TAG)) {
+            event.setAmount(15.0F);
+        }
+    }
+
+    @SubscribeEvent public static void tick(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
+        if (mob.isPassenger() || !CorruptionEvents.AGGRESSIVE.contains(mob)) return;
+        LivingEntity t = mob.getTarget();
+        if (t == null || !t.isAlive() || !(mob.getNavigation() instanceof GroundPathNavigation)) return;
+        double d2 = mob.distanceToSqr(t);
+        if (d2 > 1024.0D) return;
+
+        // escalar paredes
+        if (mob.horizontalCollision && !mob.isInWater()) {
+            Vec3 dm = mob.getDeltaMovement();
+            if (dm.y < 0.2D) mob.setDeltaMovement(dm.x, 0.2D, dm.z);
+            mob.fallDistance = 0.0F;
+        }
+        boolean stuck = mob.getNavigation().isDone() && d2 > 9.0D;
+        if (stuck && mob.tickCount % 10 == 0) mob.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), 1.2D);
+
+        // quebrar blocos no caminho
+        if (mob.tickCount % 15 == 0 && (mob.horizontalCollision || stuck) && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            Direction dir = Direction.getNearest(t.getX() - mob.getX(), 0.0D, t.getZ() - mob.getZ());
+            BlockPos feet = mob.blockPosition();
+            BlockPos front = feet.relative(dir);
+            List<BlockPos> cand = new ArrayList<>();
+            cand.add(front);
+            cand.add(front.above());
+            if (t.getY() > mob.getY() + 1.5D) { cand.add(feet.above(2)); cand.add(front.above(2)); }
+            if (t.getY() < mob.getY() - 1.5D) cand.add(feet.below());
+            for (BlockPos p : cand) {
+                BlockState st = level.getBlockState(p);
+                float hardness = st.getDestroySpeed(level, p);
+                if (!st.isAir() && st.getFluidState().isEmpty() && hardness >= 0.0F && hardness < 50.0F) {
+                    level.destroyBlock(p, false, mob);
+                    break;
+                }
+            }
+        }
+    }
+
+    private CorruptedMobs() { }
+}

@@ -92,10 +92,11 @@ public class CorruptionEvents {
             if (pm.getAttribute(Attributes.ATTACK_DAMAGE) == null) {
                 pm.goalSelector.addGoal(1, new CorruptedAttackGoal(pm, (float) (3.0D + 7.0D * l)));
             }
+            CorruptedMobs.onCorrupted(pm, level);
         }
     }
 
-    private static final java.util.Set<Mob> AGGRESSIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    static final java.util.Set<Mob> AGGRESSIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     private static void boost(Mob mob, Attribute attribute, UUID id, double amount) {
         AttributeInstance inst = mob.getAttribute(attribute);
