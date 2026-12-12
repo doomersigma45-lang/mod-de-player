@@ -116,7 +116,7 @@ public class ClientCorruption {
             }
         } catch (Throwable t) {
             mipFailed = true;
-            ParasiteAssistant.LOGGER.error("Corrupção de texturas desativada por erro", t);
+            com.mojang.logging.LogUtils.getLogger().error("Corrupção de texturas desativada por erro", t);
         }
     }
 
@@ -193,7 +193,7 @@ public class ClientCorruption {
     public static class ModBus {
         @SuppressWarnings({"unchecked", "rawtypes"})
         @SubscribeEvent public static void addLayers(EntityRenderersEvent.AddLayers event) {
-            for (EntityType<?> type : event.getEntityTypes()) {
+            for (EntityType<?> type : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE) {
                 try {
                     Object r = event.getRenderer((EntityType) type);
                     if (r instanceof LivingEntityRenderer lr) lr.addLayer(new CorruptLayer(lr));
