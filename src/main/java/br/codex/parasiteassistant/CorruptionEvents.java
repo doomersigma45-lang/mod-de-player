@@ -8,6 +8,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.GameRules;
+import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -81,6 +85,24 @@ public class CorruptionEvents {
         AttributeInstance inst = mob.getAttribute(attribute);
         if (inst == null || inst.getModifier(id) != null) return;
         inst.addTransientModifier(new AttributeModifier(id, "parasiteassistant_corruption", amount, AttributeModifier.Operation.MULTIPLY_BASE));
+    }
+
+    private static boolean exploding;
+
+    /** Explosão de creeper cinco vezes maior (raio 3 -> 15; carregado 6 -> 30). */
+    @SubscribeEvent public static void creeperBoom(ExplosionEvent.Start event) {
+        if (exploding || !(event.getExplosion().getExploder() instanceof Creeper creeper)) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        event.setCanceled(true);
+        float radius = (creeper.isPowered() ? 6.0F : 3.0F) * 5.0F;
+        Level.ExplosionInteraction mode = level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+                ? Level.ExplosionInteraction.MOB : Level.ExplosionInteraction.NONE;
+        exploding = true;
+        try {
+            level.explode(creeper, creeper.getX(), creeper.getY(0.0625D), creeper.getZ(), radius, mode);
+        } finally {
+            exploding = false;
+        }
     }
 
     private CorruptionEvents() { }

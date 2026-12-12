@@ -129,9 +129,12 @@ public class ClientCorruption {
     }
 
     /** Deformação: magros, esticados e tortos (cada mob com seu jeito). */
-    @SubscribeEvent public static void pre(RenderLivingEvent.Pre<?, ?> event) {
+    private static final java.util.ArrayDeque<Boolean> PUSHED = new java.util.ArrayDeque<>();
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void pre(RenderLivingEvent.Pre<?, ?> event) {
         LivingEntity e = event.getEntity();
-        if (!affected(e)) return;
+        if (!affected(e)) { PUSHED.push(false); return; }
         float l = step / 20.0F;
         int id = e.getId();
         float r1 = ((id * 2654435761L) & 1023) / 1023.0F;
@@ -142,14 +145,20 @@ public class ClientCorruption {
         float twitch = (float) Math.sin((e.tickCount + event.getPartialTick()) * 0.6D + id) * l * 2.0F;
         pose.mulPose(Axis.ZP.rotationDegrees(l * (r3 - 0.5F) * 36.0F + twitch));
         pose.scale(1.0F - l * (0.15F + 0.25F * r1), 1.0F + l * (0.05F + 0.25F * r2), 1.0F - l * (0.1F + 0.3F * r2));
+        PUSHED.push(true);
     }
 
-    @SubscribeEvent public static void post(RenderLivingEvent.Post<?, ?> event) {
-        if (affected(event.getEntity())) event.getPoseStack().popPose();
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST, receiveCanceled = true)
+    public static void post(RenderLivingEvent.Post<?, ?> event) {
+        if (!PUSHED.isEmpty() && PUSHED.pop()) event.getPoseStack().popPose();
     }
 
     /** "Sons invertidos": ferido <-> ambiente <-> morte e tom grave. */
     @SubscribeEvent public static void sound(PlaySoundEvent event) {
+        try { sound0(event); } catch (Throwable ignored) { }
+    }
+
+    private static void sound0(PlaySoundEvent event) {
         SoundInstance s = event.getSound();
         if (s == null || step < 6) return;
         SoundSource src = s.getSource();
@@ -183,9 +192,11 @@ public class ClientCorruption {
         @Override public void render(PoseStack pose, MultiBufferSource buffer, int light, T entity, float limbSwing,
                                      float limbSwingAmount, float partial, float age, float headYaw, float headPitch) {
             if (!affected(entity) || entity.isInvisible()) return;
+            try {
             float alpha = Math.min(0.92F, step / 20.0F * 1.05F);
             VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(getTextureLocation(entity)));
             getParentModel().renderToBuffer(pose, vc, light, OverlayTexture.NO_OVERLAY, 0.0F, 0.0F, 0.0F, alpha);
+            } catch (Throwable ignored) { }
         }
     }
 
