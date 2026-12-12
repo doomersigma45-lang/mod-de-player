@@ -9,6 +9,7 @@ public class StalkerWorld extends SavedData {
     private static final String NAME = "parasiteassistant_stalker";
     private boolean transformed;
     private boolean naturalSpawns;
+    private long corruption; // ticks acumulados de corrupção do mundo (0..CorruptionEvents.MAX)
     private long nextStalk, nextAttack; // tempo de jogo do próximo surgimento (0 = ainda não agendado)
 
     public static StalkerWorld get(ServerLevel level) {
@@ -19,10 +20,14 @@ public class StalkerWorld extends SavedData {
         StalkerWorld w = new StalkerWorld();
         w.transformed = tag.getBoolean("Transformed");
         w.naturalSpawns = tag.getBoolean("NaturalSpawns");
+        w.corruption = tag.getLong("Corruption");
         w.nextStalk = tag.getLong("NextStalk");
         w.nextAttack = tag.getLong("NextAttack");
         return w;
     }
+
+    public long corruption() { return corruption; }
+    public void setCorruption(long v) { corruption = v; setDirty(); }
 
     public boolean isTransformed() { return transformed; }
 
@@ -47,6 +52,7 @@ public class StalkerWorld extends SavedData {
     @Override public CompoundTag save(CompoundTag tag) {
         tag.putBoolean("Transformed", transformed);
         tag.putBoolean("NaturalSpawns", naturalSpawns);
+        tag.putLong("Corruption", corruption);
         tag.putLong("NextStalk", nextStalk);
         tag.putLong("NextAttack", nextAttack);
         return tag;

@@ -15,6 +15,7 @@ public final class ModNetwork {
         CHANNEL.registerMessage(1, CallPacket.class, CallPacket::encode, CallPacket::decode, CallPacket::handle);
         CHANNEL.registerMessage(2, OpenChoicePacket.class, OpenChoicePacket::encode, OpenChoicePacket::decode, OpenChoicePacket::handle);
         CHANNEL.registerMessage(3, ChoicePacket.class, ChoicePacket::encode, ChoicePacket::decode, ChoicePacket::handle);
+        CHANNEL.registerMessage(4, CorruptionPacket.class, CorruptionPacket::encode, CorruptionPacket::decode, CorruptionPacket::handle);
     }
 
     private ModNetwork() { }
