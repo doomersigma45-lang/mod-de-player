@@ -63,6 +63,27 @@ public final class ModFluids {
     public static final ForgeFlowingFluid.Properties MOLTEN_PROPS = new ForgeFlowingFluid.Properties(MOLTEN_TYPE, MOLTEN_SOURCE, MOLTEN_FLOWING)
             .bucket(MOLTEN_BUCKET).block(MOLTEN_BLOCK).slopeFindDistance(2).levelDecreasePerBlock(2).tickRate(30);
 
+    // Água negra: substitui a água no modo terror, puxa para o fundo e machuca.
+    public static final RegistryObject<FluidType> DARK_TYPE = FLUID_TYPES.register("dark_water", () -> new FluidType(
+            FluidType.Properties.create().descriptionId("block.parasiteassistant.dark_water").density(1500).viscosity(2000)
+                    .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)) {
+        @Override public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+            consumer.accept(new IClientFluidTypeExtensions() {
+                @Override public ResourceLocation getStillTexture() { return new ResourceLocation(ParasiteAssistant.MODID, "block/dark_water_still"); }
+                @Override public ResourceLocation getFlowingTexture() { return new ResourceLocation(ParasiteAssistant.MODID, "block/dark_water_flow"); }
+            });
+        }
+    });
+    public static final RegistryObject<FlowingFluid> DARK_SOURCE = FLUIDS.register("dark_water",
+            () -> new ForgeFlowingFluid.Source(ModFluids.DARK_PROPS));
+    public static final RegistryObject<FlowingFluid> DARK_FLOWING = FLUIDS.register("flowing_dark_water",
+            () -> new ForgeFlowingFluid.Flowing(ModFluids.DARK_PROPS));
+    public static final RegistryObject<LiquidBlock> DARK_BLOCK = ModBlocks.BLOCKS.register("dark_water",
+            () -> new LiquidBlock(ModFluids.DARK_SOURCE, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+                    .replaceable().noCollission().strength(100.0F).noLootTable().liquid().pushReaction(PushReaction.DESTROY)));
+    public static final ForgeFlowingFluid.Properties DARK_PROPS = new ForgeFlowingFluid.Properties(DARK_TYPE, DARK_SOURCE, DARK_FLOWING)
+            .block(DARK_BLOCK).slopeFindDistance(4).levelDecreasePerBlock(1).tickRate(5);
+
     public static void register(IEventBus bus) {
         FLUID_TYPES.register(bus);
         FLUIDS.register(bus);

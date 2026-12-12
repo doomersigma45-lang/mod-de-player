@@ -39,6 +39,8 @@ public class CorruptionEvents {
     private static final UUID HEALTH_ID = UUID.fromString("5b1f0c2e-7d9a-4f55-9a11-0c0a11c0de02");
     private static final UUID SPEED_ID = UUID.fromString("5b1f0c2e-7d9a-4f55-9a11-0c0a11c0de03");
     private static int lastStep = -1;
+    /** true enquanto o terror está ativo (assistente em modo terror ou já virou stalker). */
+    public static volatile boolean terror;
 
     public static int step(StalkerWorld world) {
         return (int) Math.max(0, Math.min(20, world.corruption() * 20L / MAX));
@@ -56,6 +58,7 @@ public class CorruptionEvents {
                 if (assistant != null && assistant.isTerrorMode()) { active = true; break; }
             }
         }
+        terror = active;
         long c = world.corruption();
         long next = active ? Math.min(MAX, c + 20) : Math.max(0, c - 10); // some devagar quando o terror acaba
         if (next != c) world.setCorruption(next);

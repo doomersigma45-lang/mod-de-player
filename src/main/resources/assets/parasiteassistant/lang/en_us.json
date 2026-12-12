@@ -19,5 +19,7 @@
   "subtitles.parasiteassistant.stalker_hit": "Stalker hurt",
   "subtitles.parasiteassistant.stalker_death": "Stalker dies",
   "subtitles.parasiteassistant.stalker_scream": "Stalker screams",
-  "subtitles.parasiteassistant.stalker_stare": "Stalker stares"
+  "subtitles.parasiteassistant.stalker_stare": "Stalker stares",
+  "block.parasiteassistant.dark_water": "Dark Water",
+  "entity.parasiteassistant.black_hand": "Black Hand"
 }

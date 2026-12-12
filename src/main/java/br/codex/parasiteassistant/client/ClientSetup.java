@@ -61,12 +61,14 @@ public class ClientSetup {
 
     @SubscribeEvent public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(StalkerModel.LAYER, StalkerModel::createBodyLayer);
+        event.registerLayerDefinition(BlackHandRenderer.LAYER, BlackHandRenderer::createBodyLayer);
         event.registerLayerDefinition(SpiderStalkerModel.LAYER, SpiderStalkerModel::createBodyLayer);
     }
 
     @SubscribeEvent public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.PARASITE_PLAYER.get(), ParasitePlayerRenderer::new);
         event.registerEntityRenderer(ModEntities.STALKER.get(), StalkerRenderer::new);
+        event.registerEntityRenderer(ModEntities.BLACK_HAND.get(), BlackHandRenderer::new);
         event.registerEntityRenderer(ModEntities.SPIDER_STALKER.get(), SpiderStalkerRenderer::new);
     }
 

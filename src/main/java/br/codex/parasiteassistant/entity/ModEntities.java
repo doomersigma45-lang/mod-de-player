@@ -26,5 +26,10 @@ public final class ModEntities {
             () -> EntityType.Builder.of(SpiderStalkerEntity::new, MobCategory.MONSTER)
                     .sized(1.4F, 2.2F).clientTrackingRange(10).build("spider_stalker"));
 
+    public static final RegistryObject<EntityType<BlackHandEntity>> BLACK_HAND = ENTITY_TYPES.register(
+            "black_hand",
+            () -> EntityType.Builder.<BlackHandEntity>of(BlackHandEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 1.4F).noSummon().clientTrackingRange(8).updateInterval(2).build("black_hand"));
+
     private ModEntities() { }
 }
