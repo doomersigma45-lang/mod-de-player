@@ -50,8 +50,15 @@ public class DarkWaterEvents {
                 int cx = cp.x + level.random.nextInt(17) - 8, cz = cp.z + level.random.nextInt(17) - 8;
                 net.minecraft.world.level.chunk.LevelChunk ch = level.getChunkSource().getChunkNow(cx, cz);
                 if (ch == null) continue;
-                budget -= WorldCorruption.convert(level, ch, terror, !terror, terror && step >= 3, true, budget);
+                budget -= WorldCorruption.convert(level, ch, terror, !terror, false, true, budget, 0);
             }
+        }
+
+        // terra e folhas: bem devagar nas chunks já existentes (um pedaço de uma chunk a cada 2 segundos)
+        if (CorruptionEvents.terror && CorruptionEvents.currentStep >= 3 && player.tickCount % 40 == 0) {
+            net.minecraft.world.level.ChunkPos cp = player.chunkPosition();
+            net.minecraft.world.level.chunk.LevelChunk ch = level.getChunkSource().getChunkNow(cp.x + level.random.nextInt(11) - 5, cp.z + level.random.nextInt(11) - 5);
+            if (ch != null) WorldCorruption.convert(level, ch, false, false, true, true, 40, 12);
         }
 
         // mão preta sai do líquido quando o jogador chega perto

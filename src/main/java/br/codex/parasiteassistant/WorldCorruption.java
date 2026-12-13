@@ -22,12 +22,12 @@ public final class WorldCorruption {
     }
 
     /** Converte blocos de uma chunk (no máximo {@code max} trocas). Retorna quantos blocos foram trocados. */
-    public static int convert(ServerLevel level, LevelChunk chunk, boolean water, boolean revertWater, boolean land, boolean live, int max) {
-        Predicate<BlockState> interesting = s -> (water && s.is(Blocks.WATER)) || (revertWater && s.is(ModFluids.DARK_BLOCK.get())) || (land && isLand(s));
+    public static int convert(ServerLevel level, LevelChunk chunk, boolean water, boolean revertWater, boolean land, boolean live, int max, int landMax) {
+        Predicate<BlockState> interesting = s -> (water && s.is(Blocks.WATER)) || (revertWater && s.is(ModFluids.DARK_BLOCK.get())) || (land && landMax > 0 && isLand(s));
         LevelChunkSection[] sections = chunk.getSections();
         int minSection = chunk.getMinSection();
         int baseX = chunk.getPos().getMinBlockX(), baseZ = chunk.getPos().getMinBlockZ();
-        int changed = 0;
+        int changed = 0, landChanged = 0;
         for (int i = 0; i < sections.length && changed < max; i++) {
             LevelChunkSection sec = sections[i];
             if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(interesting)) continue;
@@ -38,11 +38,12 @@ public final class WorldCorruption {
                         BlockState ns = null;
                         if (water && st.is(Blocks.WATER)) ns = ModFluids.DARK_BLOCK.get().defaultBlockState();
                         else if (revertWater && st.is(ModFluids.DARK_BLOCK.get())) ns = Blocks.WATER.defaultBlockState();
-                        else if (land) {
+                        else if (land && landChanged < landMax) {
                             if (st.is(BlockTags.LEAVES)) ns = Blocks.AIR.defaultBlockState();
                             else if (st.is(Blocks.DIRT) || st.is(Blocks.GRASS_BLOCK) || st.is(Blocks.PODZOL) || st.is(Blocks.MYCELIUM)) ns = Blocks.COARSE_DIRT.defaultBlockState();
                         }
                         if (ns == null) continue;
+                        if (!st.is(Blocks.WATER) && !st.is(ModFluids.DARK_BLOCK.get())) landChanged++;
                         BlockPos p = new BlockPos(baseX + x, (minSection + i) * 16 + y, baseZ + z);
                         if (live) level.setBlock(p, ns, 2); else chunk.setBlockState(p, ns, false);
                         changed++;
@@ -51,13 +52,26 @@ public final class WorldCorruption {
         return changed;
     }
 
-    /** Chunks novas (e antigas que carregam depois) já nascem corrompidas quando o mundo está corrompido. */
+    private static final java.util.Queue<Object[]> NEW_CHUNKS = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    /** Só chunks NOVAS entram na fila (as antigas se corrompem devagar); a troca roda no tick do servidor, nunca durante o carregamento. */
     @SubscribeEvent public static void chunkLoad(ChunkEvent.Load event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) return;
-        StalkerWorld world = StalkerWorld.get(level);
-        int step = CorruptionEvents.step(world);
-        if (step < 2) return;
-        convert(level, chunk, world.isTransformed() || CorruptionEvents.terror, false, true, false, Integer.MAX_VALUE);
+        if (!event.isNewChunk() || !(event.getLevel() instanceof ServerLevel level)) return;
+        NEW_CHUNKS.add(new Object[]{level, event.getChunk().getPos()});
+    }
+
+    @SubscribeEvent public static void processNew(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        for (int i = 0; i < 2; i++) {
+            Object[] item = NEW_CHUNKS.poll();
+            if (item == null) return;
+            ServerLevel level = (ServerLevel) item[0];
+            net.minecraft.world.level.ChunkPos pos = (net.minecraft.world.level.ChunkPos) item[1];
+            StalkerWorld world = StalkerWorld.get(level);
+            if (CorruptionEvents.step(world) < 2) continue;
+            LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+            if (chunk != null) convert(level, chunk, world.isTransformed() || CorruptionEvents.terror, false, true, true, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        }
     }
 
     private WorldCorruption() { }
