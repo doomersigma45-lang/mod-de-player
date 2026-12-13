@@ -61,6 +61,7 @@ public class StalkerEntity extends Monster {
     private int grabTicks, grabCooldown = 60, breakCooldown, placeCooldown, stillTicks;
     private Vec3 last;
     private boolean hadTarget;
+    private double speedCap = 1.4D; // velocidade máxima por tick; cai quando ele precisa construir
     private int stareCooldown = 200;
 
     public StalkerEntity(EntityType<? extends StalkerEntity> type, Level level) {
@@ -113,12 +114,16 @@ public class StalkerEntity extends Monster {
                 swing(InteractionHand.MAIN_HAND);
                 doHurtTarget(t);
             }
-            if (getSensing().hasLineOfSight(t) && d < 16.0D) {
-                getNavigation().stop();
-                getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), Math.min(1.0D, 0.3D + d / 10.0D));
-            } else if (tickCount % 10 == 0 || getNavigation().isDone()) {
-                getNavigation().moveTo(t, 1.0D);
-            }
+            // caminho reto até o jogador, sem pontos de caminho: vira direto para ele e freia antes de chegar
+            double dx = t.getX() - getX(), dz = t.getZ() - getZ();
+            double h = Math.hypot(dx, dz);
+            float yaw = (float) (net.minecraft.util.Mth.atan2(dz, dx) * 57.29577951308232D) - 90.0F;
+            setYRot(yaw);
+            yBodyRot = yaw;
+            yHeadRot = yaw;
+            double speed = Math.min(speedCap, Math.max(0.0D, h - 1.2D) * 0.6D);
+            Vec3 dm = getDeltaMovement();
+            if (h > 1.0E-3D) setDeltaMovement(dx / h * speed, dm.y, dz / h * speed);
         }
     }
 
@@ -272,6 +277,7 @@ public class StalkerEntity extends Monster {
     }
 
     private void terrain(LivingEntity target, double dist) {
+        speedCap = 1.4D;
         if (horizontalCollision && onGround()) getJumpControl().jump();
         if (!grief() || dist <= 2.0D) return;
         double dx = target.getX() - getX(), dz = target.getZ() - getZ();
@@ -280,6 +286,7 @@ public class StalkerEntity extends Monster {
         BlockPos feet = blockPosition();
         BlockPos front = feet.relative(facing);
         boolean blocked = horizontalCollision || stillTicks >= 5;
+        boolean above = target.getY() > getY() + 1.0D;
 
         if (blocked && breakCooldown <= 0) { // força bruta: destrói tudo que impede (corredor de 3 de altura)
             boolean any = false;
@@ -287,16 +294,34 @@ public class StalkerEntity extends Monster {
                 BlockPos p = front.above(k);
                 if (breakableBlock(p)) { level().destroyBlock(p, false, this); any = true; }
             }
-            if (any) { breakCooldown = 2; swing(InteractionHand.MAIN_HAND); return; }
+            if (any) { breakCooldown = 2; speedCap = 0.2D; swing(InteractionHand.MAIN_HAND); return; }
         }
-        if (placeCooldown > 0 || !placesBlocks()) return;
-        boolean above = target.getY() > getY() + 1.5D;
-        if (above && horizontal <= 6.0D) { // coluna
+        if (!placesBlocks()) return;
+
+        if (above && horizontal <= 1.5D) { // logo embaixo do jogador: sobe em coluna, parado
+            speedCap = 0.0D;
+            Vec3 dm = getDeltaMovement();
+            setDeltaMovement(0.0D, dm.y, 0.0D);
+            BlockPos ceiling = feet.above(2);
+            if (breakCooldown <= 0 && breakableBlock(ceiling)) { level().destroyBlock(ceiling, false, this); breakCooldown = 2; }
             if (onGround()) getJumpControl().jump();
-            else if (getDeltaMovement().y <= 0.1D && level().getBlockState(feet.below()).canBeReplaced()) place(feet.below());
-        } else if (blocked || !above) { // ponte sobre buracos
+            else if (placeCooldown <= 0 && getDeltaMovement().y <= 0.1D && level().getBlockState(feet.below()).canBeReplaced()) place(feet.below());
+        } else if (above) { // jogador mais alto: escada, um bloco à frente e sobe nele, devagar
+            speedCap = 0.35D;
+            BlockPos ceiling = feet.above(2);
+            if (breakCooldown <= 0 && breakableBlock(ceiling)) { level().destroyBlock(ceiling, false, this); breakCooldown = 2; }
+            if (level().getBlockState(front).canBeReplaced()) {
+                if (placeCooldown <= 0 && onGround()) place(front);
+            } else if (onGround()) {
+                getJumpControl().jump();
+            }
+        } else { // mesmo nível ou abaixo: ponte sobre buracos, devagar
             BlockPos floor = front.below();
-            if (onGround() && level().getBlockState(front).canBeReplaced() && level().getBlockState(floor).canBeReplaced()) place(floor);
+            if (level().getBlockState(front).canBeReplaced() && level().getBlockState(floor).canBeReplaced()
+                    && target.getY() >= getY() - 1.5D) {
+                speedCap = 0.3D;
+                if (placeCooldown <= 0 && onGround()) place(floor);
+            }
         }
     }
 
