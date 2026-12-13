@@ -80,9 +80,46 @@ public class StalkerEntity extends Monster {
     @Override protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.0D, true));
+        goalSelector.addGoal(2, new ChaseGoal());
         goalSelector.addGoal(3, new StalkGoal());
         goalSelector.addGoal(4, new LookAtPlayerGoal(this, Player.class, 32.0F));
+    }
+
+    /** Navegação com tolerância maior nos pontos do caminho: sendo tão rápido, ele não passa direto e volta girando. */
+    @Override protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
+        return new GroundPathNavigation(this, level) {
+            { this.maxDistanceToWaypoint = 2.5F; }
+        };
+    }
+
+    /** Perseguição estável: em linha reta (e freando perto) quando vê o alvo, por caminho quando não vê; golpe a até 4 blocos. */
+    private class ChaseGoal extends Goal {
+        private int strikeCooldown;
+        ChaseGoal() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override public boolean canUse() { LivingEntity t = getTarget(); return t != null && t.isAlive(); }
+        @Override public boolean canContinueToUse() { return canUse(); }
+        @Override public void stop() { getNavigation().stop(); }
+
+        @Override public void tick() {
+            LivingEntity t = getTarget();
+            if (t == null) return;
+            getLookControl().setLookAt(t, 40.0F, 40.0F);
+            if (strikeCooldown > 0) strikeCooldown--;
+            double d = distanceTo(t);
+            if (grabbing) return;
+            if (d <= 4.0D && strikeCooldown <= 0 && getSensing().hasLineOfSight(t)) {
+                strikeCooldown = 30;
+                swing(InteractionHand.MAIN_HAND);
+                doHurtTarget(t);
+            }
+            if (getSensing().hasLineOfSight(t) && d < 16.0D) {
+                getNavigation().stop();
+                getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), Math.min(1.0D, 0.3D + d / 10.0D));
+            } else if (tickCount % 10 == 0 || getNavigation().isDone()) {
+                getNavigation().moveTo(t, 1.0D);
+            }
+        }
     }
 
     /** Segue o jogador de longe e fica observando; se ele chegar a 18 blocos, o ataque dispara e o Stalker corre até ele. */
@@ -250,7 +287,7 @@ public class StalkerEntity extends Monster {
                 BlockPos p = front.above(k);
                 if (breakableBlock(p)) { level().destroyBlock(p, false, this); any = true; }
             }
-            if (any) { breakCooldown = 4; swing(InteractionHand.MAIN_HAND); return; }
+            if (any) { breakCooldown = 2; swing(InteractionHand.MAIN_HAND); return; }
         }
         if (placeCooldown > 0 || !placesBlocks()) return;
         boolean above = target.getY() > getY() + 1.5D;
@@ -276,7 +313,7 @@ public class StalkerEntity extends Monster {
         level().setBlock(p, block, 3);
         placed.put(p.immutable(), level().getGameTime());
         level().playSound(null, p, block.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
-        placeCooldown = 8;
+        placeCooldown = 1;
     }
 
     // ---- resistências ----
