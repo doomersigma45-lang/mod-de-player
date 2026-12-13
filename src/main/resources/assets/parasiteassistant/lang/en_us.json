@@ -21,5 +21,7 @@
   "subtitles.parasiteassistant.stalker_scream": "Stalker screams",
   "subtitles.parasiteassistant.stalker_stare": "Stalker stares",
   "block.parasiteassistant.dark_water": "Dark Water",
-  "entity.parasiteassistant.black_hand": "Black Hand"
+  "entity.parasiteassistant.black_hand": "Black Hand",
+  "advancements.parasiteassistant.bullseye.title": "Bullseye",
+  "advancements.parasiteassistant.bullseye.description": "Be killed by a corrupted skeleton"
 }

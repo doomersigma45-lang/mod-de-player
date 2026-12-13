@@ -39,6 +39,7 @@ public class CorruptionEvents {
     private static final UUID HEALTH_ID = UUID.fromString("5b1f0c2e-7d9a-4f55-9a11-0c0a11c0de02");
     private static final UUID SPEED_ID = UUID.fromString("5b1f0c2e-7d9a-4f55-9a11-0c0a11c0de03");
     private static int lastStep = -1;
+    public static volatile int currentStep;
     /** true enquanto o terror está ativo (assistente em modo terror ou já virou stalker). */
     public static volatile boolean terror;
 
@@ -52,17 +53,20 @@ public class CorruptionEvents {
         if (server.getTickCount() % 20 != 0) return;
         StalkerWorld world = StalkerWorld.get(server.overworld());
         boolean active = world.isTransformed();
+        boolean unknown = false;
         if (!active) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 ParasitePlayerEntity assistant = AssistantData.find(player);
-                if (assistant != null && assistant.isTerrorMode()) { active = true; break; }
+                if (assistant == null) unknown = true;
+                else if (assistant.isTerrorMode()) { active = true; break; }
             }
         }
         terror = active;
         long c = world.corruption();
-        long next = active ? Math.min(MAX, c + 20) : Math.max(0, c - 10); // some devagar quando o terror acaba
+        long next = active ? Math.min(MAX, c + 20) : unknown ? c : Math.max(0, c - 10); // some devagar quando o terror acaba
         if (next != c) world.setCorruption(next);
         int step = step(world);
+        currentStep = step;
         if (step != lastStep) {
             lastStep = step;
             ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), new CorruptionPacket(step));
@@ -79,6 +83,17 @@ public class CorruptionEvents {
     /** Mobs que entram no mundo ficam mais fortes conforme a corrupção. */
     @SubscribeEvent public static void join(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob)) return;
+        corrupt(mob, level);
+    }
+
+    /** Mobs já carregados também se corrompem quando o mundo passa do nível mínimo. */
+    @SubscribeEvent public static void lateCorruption(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
+        if (mob.tickCount % 40 != 3 || currentStep < 2 || AGGRESSIVE.contains(mob)) return;
+        corrupt(mob, level);
+    }
+
+    private static void corrupt(Mob mob, ServerLevel level) {
         if (mob instanceof StalkerEntity || mob instanceof ParasitePlayerEntity || mob instanceof TamableAnimal) return;
         double l = step(StalkerWorld.get(level)) / 20.0D;
         if (l < 0.1D) return;

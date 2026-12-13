@@ -21,5 +21,7 @@
   "subtitles.parasiteassistant.stalker_scream": "Stalker grita",
   "subtitles.parasiteassistant.stalker_stare": "Stalker observa",
   "block.parasiteassistant.dark_water": "Água Negra",
-  "entity.parasiteassistant.black_hand": "Mão Negra"
+  "entity.parasiteassistant.black_hand": "Mão Negra",
+  "advancements.parasiteassistant.bullseye.title": "Bullseye",
+  "advancements.parasiteassistant.bullseye.description": "Seja morto por um esqueleto corrompido"
 }

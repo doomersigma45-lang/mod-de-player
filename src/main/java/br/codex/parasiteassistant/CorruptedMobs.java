@@ -86,6 +86,26 @@ public class CorruptedMobs {
         }
     }
 
+    /** Esqueletos ficam mais raros: 3 em cada 4 surgimentos naturais são cancelados. */
+    @SubscribeEvent public static void rareSkeletons(net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn event) {
+        Mob mob = event.getEntity();
+        if (!(mob instanceof Skeleton || mob instanceof Stray)) return;
+        net.minecraft.world.entity.MobSpawnType type = event.getSpawnType();
+        if (type != net.minecraft.world.entity.MobSpawnType.NATURAL && type != net.minecraft.world.entity.MobSpawnType.CHUNK_GENERATION) return;
+        if (event.getLevel().getRandom().nextInt(4) != 0) event.setSpawnCancelled(true);
+    }
+
+    /** Conquista "Bullseye": morrer para um esqueleto corrompido. */
+    @SubscribeEvent public static void bullseye(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)) return;
+        net.minecraft.world.entity.Entity killer = event.getSource().getEntity();
+        if (killer instanceof Mob m && (m instanceof Skeleton || m instanceof Stray) && CorruptionEvents.AGGRESSIVE.contains(m)) {
+            net.minecraft.advancements.Advancement adv = player.getServer().getAdvancements()
+                    .getAdvancement(new net.minecraft.resources.ResourceLocation(ParasiteAssistant.MODID, "bullseye"));
+            if (adv != null) player.getAdvancements().award(adv, "killed");
+        }
+    }
+
     private static boolean ally(net.minecraft.world.entity.Entity e) {
         return e instanceof br.codex.parasiteassistant.entity.StalkerEntity || (e instanceof Mob m && CorruptionEvents.AGGRESSIVE.contains(m));
     }

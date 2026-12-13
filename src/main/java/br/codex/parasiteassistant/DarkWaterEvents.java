@@ -39,19 +39,18 @@ public class DarkWaterEvents {
             if (player.tickCount % 10 == 0) player.hurt(player.damageSources().magic(), 1.5F);
         }
 
-        // troca água <-> líquido negro, aos poucos, ao redor do jogador
-        if (player.tickCount % 5 == 0) {
-            RandomSource r = level.random;
-            for (int i = 0; i < 400; i++) {
-                BlockPos pos = player.blockPosition().offset(r.nextInt(81) - 40, r.nextInt(41) - 20, r.nextInt(81) - 40);
-                if (!level.isLoaded(pos)) continue;
-                BlockState st = level.getBlockState(pos);
-                if (CorruptionEvents.terror) {
-                    if (st.is(Blocks.WATER) && st.getFluidState().isSource())
-                        level.setBlock(pos, ModFluids.DARK_BLOCK.get().defaultBlockState(), 3);
-                } else if (st.is(ModFluids.DARK_BLOCK.get()) && st.getFluidState().isSource()) {
-                    level.setBlock(pos, Blocks.WATER.defaultBlockState(), 3);
-                }
+        // troca água <-> líquido negro (e terra/folhas), por chunks ao redor do jogador
+        if (player.tickCount % 10 == 0) {
+            int step = CorruptionEvents.currentStep;
+            boolean terror = CorruptionEvents.terror;
+            net.minecraft.world.level.ChunkPos cp = player.chunkPosition();
+            int budget = 4000;
+            int tries = 6 + step;
+            for (int i = 0; i < tries && budget > 0; i++) {
+                int cx = cp.x + level.random.nextInt(17) - 8, cz = cp.z + level.random.nextInt(17) - 8;
+                net.minecraft.world.level.chunk.LevelChunk ch = level.getChunkSource().getChunkNow(cx, cz);
+                if (ch == null) continue;
+                budget -= WorldCorruption.convert(level, ch, terror, !terror, terror && step >= 3, true, budget);
             }
         }
 

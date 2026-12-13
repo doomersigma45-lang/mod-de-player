@@ -1,0 +1,13 @@
+{
+  "display": {
+    "icon": { "item": "minecraft:bow" },
+    "title": { "translate": "advancements.parasiteassistant.bullseye.title" },
+    "description": { "translate": "advancements.parasiteassistant.bullseye.description" },
+    "frame": "challenge",
+    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": { "killed": { "trigger": "minecraft:impossible" } }
+}
