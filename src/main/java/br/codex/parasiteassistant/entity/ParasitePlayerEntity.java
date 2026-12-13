@@ -191,7 +191,9 @@ public class ParasitePlayerEntity extends TamableAnimal {
         stalker.moveTo(getX(), getY(), getZ(), getYRot(), 0.0F);
         stalker.setPersistenceRequired();
         server.addFreshEntity(stalker);
-        br.codex.parasiteassistant.StalkerWorld.get(server).setTransformed(true);
+        br.codex.parasiteassistant.StalkerWorld transformedWorld = br.codex.parasiteassistant.StalkerWorld.get(server);
+        transformedWorld.setTransformed(true);
+        transformedWorld.setTerrorStart(Math.max(1L, server.getGameTime()));
         if (getOwner() instanceof ServerPlayer owner) {
             br.codex.parasiteassistant.AssistantData.of(owner).putBoolean(br.codex.parasiteassistant.AssistantData.ACTIVE, false);
         }

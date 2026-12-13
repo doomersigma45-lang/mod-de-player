@@ -131,7 +131,7 @@ public class StalkerEvents {
     }
 
     /** Cria um stalker (25% aranha) numa posição de superfície a essa distância do jogador; no modo ataque já vai atrás dele. */
-    private static StalkerEntity spawnStalker(ServerLevel level, ServerPlayer player, double min, double max, boolean attack) {
+    static StalkerEntity spawnStalker(ServerLevel level, ServerPlayer player, double min, double max, boolean attack) {
         if (existingNearby(level, player) != null) return null;
         return spawnStalkerForced(level, player, min, max, attack);
     }

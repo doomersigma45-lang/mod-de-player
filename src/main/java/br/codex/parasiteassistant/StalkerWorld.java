@@ -9,6 +9,8 @@ public class StalkerWorld extends SavedData {
     private static final String NAME = "parasiteassistant_stalker";
     private boolean transformed;
     private boolean naturalSpawns;
+    private long terrorStart; // tempo de jogo em que o modo terror começou (0 = não começou)
+    private int clue;          // próxima pista da história
     private long corruption; // ticks acumulados de corrupção do mundo (0..CorruptionEvents.MAX)
     private long nextStalk, nextAttack; // tempo de jogo do próximo surgimento (0 = ainda não agendado)
 
@@ -21,10 +23,16 @@ public class StalkerWorld extends SavedData {
         w.transformed = tag.getBoolean("Transformed");
         w.naturalSpawns = tag.getBoolean("NaturalSpawns");
         w.corruption = tag.getLong("Corruption");
+        w.terrorStart = tag.getLong("TerrorStart");
+        w.clue = tag.getInt("Clue");
         w.nextStalk = tag.getLong("NextStalk");
         w.nextAttack = tag.getLong("NextAttack");
         return w;
     }
+
+    public long terrorStart() { return terrorStart; }
+    public void setTerrorStart(long t) { terrorStart = t; setDirty(); }
+    public int nextClue() { int c = clue++; setDirty(); return c; }
 
     public long corruption() { return corruption; }
     public void setCorruption(long v) { corruption = v; setDirty(); }
@@ -45,6 +53,7 @@ public class StalkerWorld extends SavedData {
 
     public void setTransformed(boolean value) {
         if (value && !transformed) naturalSpawns = true; // depois da transformação, stalkers passam a surgir sozinhos
+        if (!value) terrorStart = 0;
         transformed = value;
         setDirty();
     }
@@ -53,6 +62,8 @@ public class StalkerWorld extends SavedData {
         tag.putBoolean("Transformed", transformed);
         tag.putBoolean("NaturalSpawns", naturalSpawns);
         tag.putLong("Corruption", corruption);
+        tag.putLong("TerrorStart", terrorStart);
+        tag.putInt("Clue", clue);
         tag.putLong("NextStalk", nextStalk);
         tag.putLong("NextAttack", nextAttack);
         return tag;

@@ -203,6 +203,10 @@ public class StalkerEntity extends Monster {
         if (placeCooldown > 0) placeCooldown--;
 
         if (tickCount % 10 == 0) updateStalking();
+        // aviso sonoro: batimentos que ficam mais fortes quando ele está perto e ainda não foi visto
+        if (tickCount % 40 == 5 && getTarget() == null && stalked instanceof ServerPlayer sp && distanceTo(sp) < 70.0F && !sp.hasLineOfSight(this)) {
+            sp.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.HOSTILE, (float) Math.max(0.25D, 1.5D - distanceTo(sp) / 50.0D), 0.7F);
+        }
         LivingEntity target = getTarget();
         boolean has = target != null;
         if (has && !hadTarget) playSound(br.codex.parasiteassistant.ModSounds.STALKER_SCREAM.get(), 3.0F, 1.0F); // grito ao começar a atacar
