@@ -56,6 +56,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 - **Stalker mais estável**: persegue em linha reta até o jogador (sem caminhos, sem girar), coloca blocos bem mais rápido, sobe construindo escada/coluna e faz pontes devagar, e dá um golpe quando chega a 4 blocos.
 - **Kit inicial**: ao entrar num mundo pela primeira vez você ganha o manual em inglês, o manual em português e a Adam Sandler Photo.
 - **Entregas**: ao conseguir armadura de ferro (e nos outros passos da missão), o assistente se teletransporta até você, mesmo de outra dimensão, e entrega os itens, incluindo uma picareta de diamante de brinde. Continua exigindo humor acima de 69.
+- **Aliados**: mobs corrompidos e stalkers só atacam o jogador (nunca golens, aldeões ou uns aos outros, sem fogo amigo) e se ajudam: quando um enfrenta o jogador, os aliados a até 48 blocos também o atacam.
 - **Creepers**: a explosão é 5 vezes maior (raio 15; carregado, 30).
 - **Sons** (Stalker e Spider Stalker): grunhido aleatório parado, som de ferido, de morte, grito ao começar a atacar e o som de observar enquanto te stalkeia. Os arquivos `idle3`, `idle4`, `scream2` e `scream4` eram silenciosos e ficaram de fora.
 - Para testar: `/summon parasiteassistant:stalker` ou `/summon parasiteassistant:spider_stalker`.
@@ -102,7 +103,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.26.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.27.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

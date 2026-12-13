@@ -86,6 +86,33 @@ public class CorruptedMobs {
         }
     }
 
+    private static boolean ally(net.minecraft.world.entity.Entity e) {
+        return e instanceof br.codex.parasiteassistant.entity.StalkerEntity || (e instanceof Mob m && CorruptionEvents.AGGRESSIVE.contains(m));
+    }
+
+    /** Corrompidos e stalkers só têm o jogador como alvo (nada de atacar golem, aldeão ou uns aos outros). */
+    @SubscribeEvent public static void changeTarget(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event) {
+        LivingEntity next = event.getNewTarget();
+        if (next != null && !(next instanceof Player) && ally(event.getEntity())) event.setCanceled(true);
+    }
+
+    /** Sem fogo amigo entre corrompidos e stalkers (golpes, flechas, explosões). */
+    @SubscribeEvent public static void noFriendlyFire(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        net.minecraft.world.entity.Entity attacker = event.getSource().getEntity();
+        if (attacker != null && attacker != event.getEntity() && ally(attacker) && ally(event.getEntity())) event.setCanceled(true);
+    }
+
+    /** Eles se ajudam: quando um enfrenta um jogador, os aliados por perto (corrompidos e stalkers) também o atacam. */
+    @SubscribeEvent public static void callHelp(LivingEvent.LivingTickEvent event) {
+        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide || mob.tickCount % 20 != 7 || !ally(mob)) return;
+        LivingEntity t = mob.getTarget();
+        if (!(t instanceof Player p) || !p.isAlive() || p.isSpectator()) return;
+        for (Mob other : mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(48.0D),
+                o -> o != mob && o.getTarget() == null && ally(o))) {
+            other.setTarget(p);
+        }
+    }
+
     @SubscribeEvent public static void tick(LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
         if (mob.isPassenger() || !CorruptionEvents.AGGRESSIVE.contains(mob)) return;
