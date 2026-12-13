@@ -122,14 +122,16 @@ public class CorruptedMobs {
         if (attacker != null && attacker != event.getEntity() && ally(attacker) && ally(event.getEntity())) event.setCanceled(true);
     }
 
-    /** Eles se ajudam: quando um enfrenta um jogador, os aliados por perto (corrompidos e stalkers) também o atacam. */
-    @SubscribeEvent public static void callHelp(LivingEvent.LivingTickEvent event) {
-        if (!(event.getEntity() instanceof Mob mob) || mob.level().isClientSide || mob.tickCount % 20 != 7 || !ally(mob)) return;
-        LivingEntity t = mob.getTarget();
-        if (!(t instanceof Player p) || !p.isAlive() || p.isSpectator()) return;
-        for (Mob other : mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(48.0D),
-                o -> o != mob && o.getTarget() == null && ally(o))) {
-            other.setTarget(p);
+    /** Eles se ajudam: uma única varredura por jogador a cada 2 segundos; se um aliado por perto já caça o jogador, os outros também. */
+    @SubscribeEvent public static void callHelp(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 40 != 7) return;
+        for (net.minecraft.server.level.ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            if (player.isSpectator() || !player.isAlive()) continue;
+            List<Mob> allies = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48.0D), CorruptedMobs::ally);
+            boolean hunted = false;
+            for (Mob m : allies) if (m.getTarget() instanceof Player) { hunted = true; break; }
+            if (!hunted) continue;
+            for (Mob m : allies) if (m.getTarget() == null) m.setTarget(player);
         }
     }
 

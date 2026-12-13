@@ -109,7 +109,7 @@ public class CorruptionEvents {
     /** Mobs já carregados também se corrompem quando o mundo passa do nível mínimo. */
     @SubscribeEvent public static void lateCorruption(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
-        if (mob.tickCount % 40 != 3 || currentStep < 2 || AGGRESSIVE.contains(mob)) return;
+        if (mob.tickCount % 40 != 3 || currentStep < 2 || AGGRESSIVE.contains(mob) || !CHECKED.add(mob)) return;
         corrupt(mob, level);
     }
 
@@ -131,6 +131,7 @@ public class CorruptionEvents {
         }
     }
 
+    private static final java.util.Set<Mob> CHECKED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     static final java.util.Set<Mob> AGGRESSIVE = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     private static void boost(Mob mob, Attribute attribute, UUID id, double amount) {

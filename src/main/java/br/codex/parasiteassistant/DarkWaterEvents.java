@@ -44,8 +44,8 @@ public class DarkWaterEvents {
             int step = CorruptionEvents.currentStep;
             boolean terror = CorruptionEvents.terror;
             net.minecraft.world.level.ChunkPos cp = player.chunkPosition();
-            int budget = 4000;
-            int tries = 6 + step;
+            int budget = 1200;
+            int tries = 4 + step / 2;
             for (int i = 0; i < tries && budget > 0; i++) {
                 int cx = cp.x + level.random.nextInt(17) - 8, cz = cp.z + level.random.nextInt(17) - 8;
                 net.minecraft.world.level.chunk.LevelChunk ch = level.getChunkSource().getChunkNow(cx, cz);

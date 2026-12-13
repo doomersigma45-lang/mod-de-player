@@ -216,6 +216,8 @@ public class ClientCorruption {
         @Override public void render(PoseStack pose, MultiBufferSource buffer, int light, T entity, float limbSwing,
                                      float limbSwingAmount, float partial, float age, float headYaw, float headPitch) {
             if (!affected(entity) || entity.isInvisible()) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && entity.distanceToSqr(mc.player) > 2304.0D) return; // só até 48 blocos
             try {
             float alpha = Math.min(0.92F, step / 20.0F * 1.05F);
             VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(getTextureLocation(entity)));
