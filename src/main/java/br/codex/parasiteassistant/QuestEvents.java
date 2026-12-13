@@ -86,21 +86,32 @@ public class QuestEvents {
     }
 
     private static void process(ServerPlayer player, CompoundTag data, int step) {
-        ParasitePlayerEntity assistant = GameplayEvents.findAssistant(player);
+        ParasitePlayerEntity assistant = AssistantData.find(player);
         if (assistant == null) return;
-        String reason = null;
-        if (assistant.getMood() <= 69) reason = "O assistente quer te ajudar, mas só com o humor acima de 69 (agora: " + assistant.getMood() + ").";
-        else if (assistant.level() != player.level() || assistant.distanceTo(player) > 32.0F) reason = "O assistente quer te ajudar, mas está longe. Chegue perto dele.";
-        if (reason != null) {
-            if (player.tickCount % 400 == 17) player.displayClientMessage(net.minecraft.network.chat.Component.literal(reason), true);
+        if (assistant.getMood() <= 69) {
+            if (player.tickCount % 400 == 17) player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "O assistente quer te ajudar, mas só com o humor acima de 69 (agora: " + assistant.getMood() + ")."), true);
             return;
+        }
+        // ele se teletransporta até o jogador (mesmo de outra dimensão) para entregar
+        if (assistant.level() != player.serverLevel()) {
+            net.minecraft.world.entity.Entity moved = assistant.changeDimension(player.serverLevel());
+            if (!(moved instanceof ParasitePlayerEntity m)) return;
+            assistant = m;
+        }
+        if (assistant.distanceTo(player) > 4.0F) {
+            assistant.getNavigation().stop();
+            assistant.setTarget(null);
+            assistant.teleportTo(player.getX() + 1.0D, player.getY(), player.getZ() + 1.0D);
+            assistant.fallDistance = 0.0F;
         }
         switch (step) {
             case 0 -> {
                 assistant.spawnAtLocation(new ItemStack(Items.OBSIDIAN, 15));
                 assistant.spawnAtLocation(new ItemStack(Items.FLINT_AND_STEEL));
                 assistant.spawnAtLocation(new ItemStack(ModItems.NETHER_COMPASS.get()));
-                assistant.sayToOwner("Você já tem ferro! Toma 15 obsidianas e um isqueiro para o portal do Nether, e uma bússola do Nether para achar detritos ancestrais.");
+                assistant.spawnAtLocation(new ItemStack(Items.DIAMOND_PICKAXE));
+                assistant.sayToOwner("Você já tem ferro! Toma 15 obsidianas e um isqueiro para o portal do Nether, e uma bússola do Nether para achar detritos ancestrais. E uma picareta de diamante de brinde!");
             }
             case 1 -> {
                 assistant.spawnAtLocation(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 7));
