@@ -70,7 +70,7 @@ public class CorruptedMobs {
             Player p = a.level().getNearestPlayer(a, 48.0D);
             if (p == null || p.isCreative() || p.isSpectator()) continue;
             Vec3 old = a.getDeltaMovement();
-            double speed = Math.max(1.3D, old.length());
+            double speed = Math.max(2.6D, old.length());
             Vec3 want = p.getEyePosition().subtract(a.position()).normalize();
             Vec3 dir = old.normalize().scale(0.5D).add(want.scale(0.5D)).normalize();
             a.setDeltaMovement(dir.scale(speed));
@@ -104,15 +104,13 @@ public class CorruptedMobs {
         if (stuck && mob.tickCount % 10 == 0) mob.getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), 1.2D);
 
         // quebrar blocos no caminho
-        if (mob.tickCount % 15 == 0 && (mob.horizontalCollision || stuck) && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+        if (mob.tickCount % 15 == 0 && mob.horizontalCollision && d2 > 4.0D && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
             Direction dir = Direction.getNearest(t.getX() - mob.getX(), 0.0D, t.getZ() - mob.getZ());
             BlockPos feet = mob.blockPosition();
             BlockPos front = feet.relative(dir);
             List<BlockPos> cand = new ArrayList<>();
             cand.add(front);
             cand.add(front.above());
-            if (t.getY() > mob.getY() + 1.5D) { cand.add(feet.above(2)); cand.add(front.above(2)); }
-            if (t.getY() < mob.getY() - 1.5D) cand.add(feet.below());
             for (BlockPos p : cand) {
                 BlockState st = level.getBlockState(p);
                 float hardness = st.getDestroySpeed(level, p);

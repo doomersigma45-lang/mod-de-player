@@ -52,7 +52,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 - **Mundo corrompido**: enquanto o assistente está em modo terror (ou já virou stalker), o mundo se corrompe aos poucos (20 min até o máximo; se o terror acaba, ele se recupera devagar). Blocos e itens vão perdendo a cor e ficando pretos (menos ferro, diamante e netherite); mobs ganham uma camada preta, ficam mais magros, esticados e tortos, mais fortes (dano, vida e velocidade), e seus sons de ferido/ambiente/morte são trocados e ficam graves.
 - **Mobs corrompidos** só querem atacar o jogador (até pacíficos e neutros, que ganham um ataque corpo a corpo) e causam até o triplo de dano.
 - **Água negra**: no modo terror, a água vira um líquido preto que puxa para o fundo e dá dano (e volta ao normal quando o terror acaba). Perto dele, uma mão preta sai do líquido, puxa o jogador e o machuca.
-- **Mobs corrompidos** também escalam paredes e quebram blocos no caminho (com mobGriefing). Esqueletos corrompidos vêm montados em um cavalo esqueleto ou aranha, e suas flechas seguem o jogador e causam 15 de dano.
+- **Mobs corrompidos** também escalam paredes e quebram blocos só quando uma parede os impede de chegar ao jogador (com mobGriefing). Esqueletos corrompidos vêm montados em um cavalo esqueleto ou aranha, e suas flechas seguem o jogador e causam 15 de dano.
 - **Creepers**: a explosão é 5 vezes maior (raio 15; carregado, 30).
 - **Sons** (Stalker e Spider Stalker): grunhido aleatório parado, som de ferido, de morte, grito ao começar a atacar e o som de observar enquanto te stalkeia. Os arquivos `idle3`, `idle4`, `scream2` e `scream4` eram silenciosos e ficaram de fora.
 - Para testar: `/summon parasiteassistant:stalker` ou `/summon parasiteassistant:spider_stalker`.
@@ -99,7 +99,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.23.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.23.1.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
