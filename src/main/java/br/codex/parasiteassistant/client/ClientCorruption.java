@@ -120,6 +120,30 @@ public class ClientCorruption {
         }
     }
 
+    private static final String[] INSULTS = {"LOSER", "GIVE UP", "SO SLOW", "PATHETIC", "NOBODY LIKES YOU", "WEAK", "TRASH", "YOU WILL FAIL",
+            "SILLY HUMAN", "NOT GOOD ENOUGH", "BORING", "USELESS", "TRY HARDER", "I SEE YOU", "YOU CAN'T WIN", "SO CLUMSY"};
+
+    /** Inventários e baús ficam "pichados" com xingamentos (em inglês, sem palavrão) enquanto o mundo está corrompido. */
+    @SubscribeEvent public static void insults(net.minecraftforge.client.event.ContainerScreenEvent.Render.Background event) {
+        if (step <= 0) return;
+        net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen = event.getContainerScreen();
+        net.minecraft.client.gui.GuiGraphics g = event.getGuiGraphics();
+        net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
+        int left = screen.getGuiLeft(), top = screen.getGuiTop(), w = screen.getXSize(), h = screen.getYSize();
+        int count = 6 + step / 2;
+        for (int i = 0; i < count; i++) {
+            long seed = (i + 1) * 2654435761L;
+            float fx = ((seed >> 3) & 1023) / 1023.0F, fy = ((seed >> 13) & 1023) / 1023.0F, fr = ((seed >> 23) & 1023) / 1023.0F;
+            g.pose().pushPose();
+            g.pose().translate(left + 8 + fx * (w - 60), top + 6 + fy * (h - 20), 0.0F);
+            g.pose().mulPose(Axis.ZP.rotationDegrees((fr - 0.5F) * 50.0F));
+            float scale = 0.9F + fr * 0.9F;
+            g.pose().scale(scale, scale, 1.0F);
+            g.drawString(font, INSULTS[i % INSULTS.length], 0, 0, 0xAAAA0000, false);
+            g.pose().popPose();
+        }
+    }
+
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         if (step != 0) set(0);
     }

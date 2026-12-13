@@ -197,6 +197,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
         }
         for (ServerPlayer p : server.players()) {
             p.sendSystemMessage(Component.literal("O parasite_player não está mais aí... algo te observa."));
+            p.sendSystemMessage(Component.literal("<parasite_player> Vamos ver se você consegue jogar com o mundo corrompendo e a dificuldade aumentando."));
         }
         discard();
     }
@@ -263,6 +264,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
         if (level().isClientSide) return;
         if (amount > 0 && getMood() <= -100) return; // em -100 o humor não aumenta mais
         if (amount < 0 && isNetherite() && random.nextInt(10) != 0) return; // netherite: raramente perde humor
+        if (amount < 0 && getMood() <= -75) amount *= 3; // depois de -75 o humor despenca até -100
         boolean wasTerror = isTerrorMode();
         setMoodFromSave(getMood() + amount);
         if (getOwner() instanceof ServerPlayer owner) {

@@ -57,6 +57,7 @@ Ao chegar em **-100 de humor** o assistente se transforma no **Stalker** (para s
 - **Kit inicial**: ao entrar num mundo pela primeira vez você ganha o manual em inglês, o manual em português e a Adam Sandler Photo.
 - **Entregas**: ao conseguir armadura de ferro (e nos outros passos da missão), o assistente se teletransporta até você, mesmo de outra dimensão, e entrega os itens, incluindo uma picareta de diamante de brinde. Continua exigindo humor acima de 69.
 - **Aliados**: mobs corrompidos e stalkers só atacam o jogador (nunca golens, aldeões ou uns aos outros, sem fogo amigo) e se ajudam: quando um enfrenta o jogador, os aliados a até 48 blocos também o atacam.
+- **Modo terror** (o mundo só se corrompe depois que o assistente vira stalker): ao se transformar ele diz "Vamos ver se você consegue jogar com o mundo corrompendo e a dificuldade aumentando", fica te provocando no chat, e os inventários ficam pichados com xingamentos em inglês (sem palavrões). Depois de -75 de humor, as perdas de humor são triplicadas, então é bem mais fácil chegar a -100.
 - **Mundo morto**: a água vira líquido negro rapidamente (por chunks ao redor do jogador, um rio inteiro em poucos minutos), a terra e a grama viram terra infertil (coarse dirt, não volta quando o terror acaba) e as árvores perdem as folhas, só que bem devagar nas chunks já existentes. Chunks novas (recém-geradas) já nascem corrompidas. Mobs já carregados também se corrompem quando o nível sobe. Esqueletos surgem 4 vezes menos. Conquista **Bullseye**: ser morto por um esqueleto corrompido.
 - **Creepers**: a explosão é 5 vezes maior (raio 15; carregado, 30).
 - **Sons** (Stalker e Spider Stalker): grunhido aleatório parado, som de ferido, de morte, grito ao começar a atacar e o som de observar enquanto te stalkeia. Os arquivos `idle3`, `idle4`, `scream2` e `scream4` eram silenciosos e ficaram de fora.
@@ -104,7 +105,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.28.1.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.29.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 

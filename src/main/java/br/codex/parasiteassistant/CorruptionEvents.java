@@ -53,23 +53,43 @@ public class CorruptionEvents {
         if (server.getTickCount() % 20 != 0) return;
         StalkerWorld world = StalkerWorld.get(server.overworld());
         boolean active = world.isTransformed();
-        boolean unknown = false;
-        if (!active) {
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                ParasitePlayerEntity assistant = AssistantData.find(player);
-                if (assistant == null) unknown = true;
-                else if (assistant.isTerrorMode()) { active = true; break; }
-            }
-        }
         terror = active;
+        if (active) taunt(server);
         long c = world.corruption();
-        long next = active ? Math.min(MAX, c + 20) : unknown ? c : Math.max(0, c - 10); // some devagar quando o terror acaba
+        long next = active ? Math.min(MAX, c + 20) : Math.max(0, c - 10); // some devagar quando o terror acaba
         if (next != c) world.setCorruption(next);
         int step = step(world);
         currentStep = step;
         if (step != lastStep) {
             lastStep = step;
             ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), new CorruptionPacket(step));
+        }
+    }
+
+    private static final String[] TAUNTS = {
+            "Já está cansado? Eu ainda nem comecei.",
+            "Olha a água... lembra como ela era azul?",
+            "Corra. Eu gosto quando você corre.",
+            "Quanto tempo mais você aguenta?",
+            "Eu estou logo atrás de você.",
+            "Seu inventário ficou tão bonito, não acha?",
+            "Ninguém vem te salvar.",
+            "Você devia ter me tratado melhor.",
+            "As árvores perderam as folhas. Você vai perder mais que isso.",
+            "Pode tentar dormir. Eu não durmo."
+    };
+    private static final java.util.Map<UUID, Long> NEXT_TAUNT = new java.util.HashMap<>();
+
+    /** No modo terror (stalker no mundo) ele fica provocando o jogador de tempos em tempos. */
+    private static void taunt(MinecraftServer server) {
+        long now = server.getTickCount();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            Long next = NEXT_TAUNT.get(player.getUUID());
+            if (next == null) { NEXT_TAUNT.put(player.getUUID(), now + 600 + player.getRandom().nextInt(1200)); continue; }
+            if (now < next) continue;
+            NEXT_TAUNT.put(player.getUUID(), now + 900 + player.getRandom().nextInt(1500));
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("<parasite_player> " + TAUNTS[player.getRandom().nextInt(TAUNTS.length)])
+                    .withStyle(net.minecraft.ChatFormatting.DARK_RED));
         }
     }
 
