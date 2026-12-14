@@ -2,7 +2,7 @@ package br.codex.parasiteassistant.client;
 
 import br.codex.parasiteassistant.ParasiteAssistant;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.FogShape;
+import com.mojang.blaze3d.shaders.FogShape;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
