@@ -57,6 +57,11 @@ final class DimensionBuilders {
             for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) set(x, y, z, s);
         }
 
+        boolean is(int x, int y, int z, Block block) {
+            if (x < 0 || x > 15 || z < 0 || z > 15 || y < 0 || y > 255) return false;
+            return chunk.getBlockState(m.set(bx + x, y, bz + z)).is(block);
+        }
+
         int hash(int salt) { return (int) ((cx * 73856093L ^ cz * 19349663L ^ salt * 83492791L) & 0x7fffffff); }
     }
 
@@ -144,6 +149,7 @@ final class DimensionBuilders {
             for (int s = 1; s <= len; s++) {
                 int bx = x + dx * s, bz = z + dz * s, bby = by + (s + 1) / 2;
                 c.set(bx, bby, bz, log);
+                c.set(bx - dx, bby, bz - dz, log);
                 if (s == len) { c.set(bx + dz, bby + 1, bz + dx, log); c.set(bx - dz, bby, bz - dx, log); }
             }
         }
@@ -333,7 +339,8 @@ final class DimensionBuilders {
 
     static void dream(Ctx c) {
         boolean town = Math.abs(c.cx) <= 4 && Math.abs(c.cz) <= 4;
-        int kind = town ? -1 : c.hash(2) % 7; // 0 = casa no morro, 1 = porta-portal no morro, 2 = poste solitário
+        int roll = c.hash(2) % 40;
+        int kind = town ? -1 : roll <= 1 ? 0 : roll == 2 ? 1 : roll <= 4 ? 2 : 9; // 0 = casa no morro, 1 = porta-portal, 2 = poste (raros)
         int base = dreamH(c.bx + 8, c.bz + 8);
         int[][] hs = new int[16][16];
         for (int x = 0; x < 16; x++)
@@ -390,7 +397,7 @@ final class DimensionBuilders {
                 double rr = Math.sqrt(dx * dx + dz * dz);
                 if (rr <= 3.2D - (dy == 5 ? 1.5D : 0.0D)) c.set(9 + dx, G + 13 + dy, 9 + dz, b(Blocks.LIGHT_GRAY_CONCRETE));
             }
-        } else if (c.hash(3) % 7 != 0) {
+        } else if (c.hash(3) % 7 < 3) {
             int w = 7 + 2 * c.r.nextInt(2), d = 7;
             house(c, 5 + (9 - w) / 2, 6, w, d, 1 + c.r.nextInt(2), G, b(walls[c.r.nextInt(walls.length)]));
             fence(c, 3, 3, 15, 15, G, 9);
@@ -531,9 +538,11 @@ final class DimensionBuilders {
             c.fill((x0 + x1) / 2, 65, z0, (x0 + x1) / 2 + 1, 66, z0, b(Blocks.AIR));
             return;
         }
-        int trees = 5 + c.r.nextInt(6);
-        for (int i = 0; i < trees; i++) {
-            int x = 3 + c.r.nextInt(10), z = 3 + c.r.nextInt(10);
+        if (c.hash(14) % 5 > 1) return; // a maioria das chunks fica sem árvore
+        int tx = 3 + c.r.nextInt(10), tz = 3 + c.r.nextInt(10);
+        deadTree(c, tx, hs[tx][tz], tz);
+        if (c.hash(15) % 4 == 0) { // às vezes uma segunda, bem afastada da primeira
+            int x = tx < 8 ? 10 + c.r.nextInt(3) : 3 + c.r.nextInt(3), z = tz < 8 ? 10 + c.r.nextInt(3) : 3 + c.r.nextInt(3);
             deadTree(c, x, hs[x][z], z);
         }
     }
@@ -624,11 +633,14 @@ final class DimensionBuilders {
             if (c.hash(9) % 3 == 0) {
                 for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++) {
                     double r = Math.sqrt(dx * dx + dy * dy);
-                    if ((r >= 1.4D && r <= 2.4D) || (dx == 0 && dy == 0)) c.set(11 + dx, 43 + dy, 5, gearB);
+                    if (((r >= 1.4D && r <= 2.4D) || (dx == 0 && dy == 0)) && c.is(11 + dx, 43 + dy, 5, ModBlocks.RUSTY_PLATE.get()) && c.is(11 + dx, 43 + dy, 4, ModBlocks.RUSTY_PLATE.get())) c.set(11 + dx, 43 + dy, 5, gearB);
                 }
             }
             // válvulas de ferro nas paredes
-            for (int x = 2; x < 15; x += 4) { c.set(x, 43, 5, iron); c.set(x, 43, 9, iron); }
+            for (int x = 2; x < 15; x += 4) {
+                if (c.is(x, 43, 5, ModBlocks.RUSTY_PLATE.get()) && c.is(x, 43, 4, ModBlocks.RUSTY_PLATE.get())) c.set(x, 43, 5, iron);
+                if (c.is(x, 43, 9, ModBlocks.RUSTY_PLATE.get()) && c.is(x, 43, 10, ModBlocks.RUSTY_PLATE.get())) c.set(x, 43, 9, iron);
+            }
             return;
         }
         // ---- salão aberto: canos, engrenagem gigante, chaminé
