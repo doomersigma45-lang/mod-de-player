@@ -42,6 +42,12 @@ class ModSetupEvents {
         event.put(ModEntities.PARASITE_PLAYER.get(), ParasitePlayerEntity.createAttributes().build());
         event.put(ModEntities.SPIDER_STALKER.get(), br.codex.parasiteassistant.entity.StalkerEntity.createAttributes().build());
         event.put(ModEntities.STALKER.get(), br.codex.parasiteassistant.entity.StalkerEntity.createAttributes().build());
+        event.put(ModEntities.DREAM_MAN.get(), br.codex.parasiteassistant.entity.dream.DreamManEntity.createAttributes().build());
+        event.put(ModEntities.EYE.get(), br.codex.parasiteassistant.entity.dream.EyeEntity.createAttributes().build());
+        event.put(ModEntities.SLENDERMAN.get(), br.codex.parasiteassistant.entity.dream.SlenderEntity.createAttributes().build());
+        event.put(ModEntities.RAKE.get(), br.codex.parasiteassistant.entity.dream.RakeEntity.createAttributes().build());
+        event.put(ModEntities.HEROBRINE.get(), br.codex.parasiteassistant.entity.dream.HerobrineEntity.createAttributes().build());
+        event.put(ModEntities.UNFORTUNATE_DEVELOPMENT.get(), br.codex.parasiteassistant.entity.dream.UnfortunateEntity.createAttributes().build());
     }
 }
 

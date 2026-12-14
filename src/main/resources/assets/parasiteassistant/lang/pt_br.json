@@ -38,5 +38,15 @@
   "block.parasiteassistant.rusty_plate": "Placa Enferrujada",
   "block.parasiteassistant.pipe_block": "Cano Industrial",
   "block.parasiteassistant.gear_block": "Engrenagem",
-  "block.parasiteassistant.dream_portal": "Portal do Sonho"
+  "block.parasiteassistant.dream_portal": "Portal do Sonho",
+  "entity.parasiteassistant.dream_man": "Dream Man",
+  "entity.parasiteassistant.eye": "Eye",
+  "entity.parasiteassistant.slenderman": "Slenderman",
+  "entity.parasiteassistant.rake": "The Rake",
+  "entity.parasiteassistant.herobrine": "Herobrine",
+  "entity.parasiteassistant.unfortunate_development": "Unfortunate Development",
+  "subtitles.parasiteassistant.ud_idle": "Unfortunate Development",
+  "subtitles.parasiteassistant.ud_hurt": "Unfortunate Development",
+  "subtitles.parasiteassistant.ud_death": "Unfortunate Development",
+  "subtitles.parasiteassistant.ud_spotted": "Unfortunate Development"
 }
