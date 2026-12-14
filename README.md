@@ -113,3 +113,15 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Limite atual
 
 Esta é uma entidade assistente independente que usa a textura do ParasitePlayer. As habilidades internas exatas do mob original ainda não foram portadas para o modo terror.
+## Dimensões distorcidas (0.31.0)
+
+No modo terror (assistente já virou Stalker), **dormir** leva você a uma de 6 dimensões aleatórias. Dentro delas a **cama não explode**: usar uma cama te tira da dimensão (ou você volta sozinho depois de ~6 minutos). Comando de teste: `/distorted <frutiger_aero|dreamcore|terror|fogcore|old_minecraft|industrial_hell|return>`.
+
+1. **frutiger_aero** – cidade futurista branca com vidro azul/verde, aquários com peixes.
+2. **dreamcore** – cidadezinha de casas grandes e ruas de terra numa planície.
+3. **terror** – lugar escuro de blocos distorcidos, sons invertidos.
+4. **fogcore** – florestas e uma cidade abandonada sob neblina densa.
+5. **old_minecraft** – só planície, selva e deserto, com texturas Golden Days.
+6. **industrial_hell** – indústria infinita com canos, engrenagens, lava e neblina.
+
+Cada dimensão tem blocos próprios (aba Blocos de Construção). Texturas Golden Days: "Golden Days Base" por PoeticRainbow (ver `assets/parasiteassistant/golden/credits.txt`).

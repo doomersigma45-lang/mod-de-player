@@ -57,8 +57,7 @@ public class ClientCorruption {
     }
 
     private static boolean immune(String path) {
-        return !(path.startsWith("block/") || path.startsWith("item/"))
-                || path.contains("iron") || path.contains("diamond") || path.contains("netherite");
+        return path.contains("iron") || path.contains("diamond") || path.contains("netherite");
     }
 
     private static int shade(int p, float level, float thr) {
@@ -74,7 +73,37 @@ public class ClientCorruption {
         return (a << 24) | (b << 16) | (g << 8) | r;
     }
 
-    /** Reescreve os pixels do atlas de blocos/itens: nada de ferro, diamante ou netherite. */
+    // ---- texturas Golden Days na dimensão old_minecraft (troca de pixels do atlas) ----
+    private static volatile boolean golden;
+    private static final Map<String, int[]> GOLDEN = new java.util.HashMap<>();
+
+    private static int[] goldenPixels(String path) {
+        if (GOLDEN.containsKey(path)) return GOLDEN.get(path);
+        int[] px = null;
+        try {
+            var res = Minecraft.getInstance().getResourceManager().getResource(new ResourceLocation(ParasiteAssistant.MODID, "golden/" + path + ".png"));
+            if (res.isPresent()) {
+                try (var in = res.get().open(); NativeImage img = NativeImage.read(in)) {
+                    if (img.getWidth() == 16 && img.getHeight() == 16) {
+                        px = new int[256];
+                        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) px[y * 16 + x] = img.getPixelRGBA(x, y);
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
+        GOLDEN.put(path, px);
+        return px;
+    }
+
+    @SubscribeEvent public static void goldenTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        boolean want = DimensionFx.in("old_minecraft");
+        if (want == golden) return;
+        golden = want;
+        applyAtlas(Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS));
+    }
+
+    /** Reescreve os pixels do atlas de blocos/itens: Golden Days (se ativo) e corrupção (nada de ferro, diamante ou netherite). */
     @SuppressWarnings("unchecked")
     public static void applyAtlas(TextureAtlas atlas) {
         if (atlas == null || mipFailed) return;
@@ -84,14 +113,16 @@ public class ClientCorruption {
             atlas.bind();
             for (ResourceLocation loc : atlas.getTextureLocations()) {
                 String path = loc.getPath();
-                if (immune(path)) continue;
+                if (!(path.startsWith("block/") || path.startsWith("item/"))) continue;
+                boolean immune = immune(path);
+                int[] gold = golden ? goldenPixels(path) : null;
                 TextureAtlasSprite sprite = atlas.getSprite(loc);
                 SpriteContents contents = sprite.contents();
                 if (contents.getUniqueFrames().count() > 1) continue; // animados são reescritos pelo próprio jogo
                 NativeImage[] mips = (NativeImage[]) mipField.get(contents);
                 int[][] orig = ORIGINAL.get(contents);
                 if (orig == null) {
-                    if (step == 0) continue;
+                    if (step == 0 && gold == null) continue;
                     orig = new int[mips.length][];
                     for (int i = 0; i < mips.length; i++) {
                         NativeImage img = mips[i];
@@ -102,21 +133,22 @@ public class ClientCorruption {
                     }
                     ORIGINAL.put(contents, orig);
                 }
+                boolean useGold = gold != null && mips[0].getWidth() == 16 && mips[0].getHeight() == 16;
                 float thr = 0.15F + 0.85F * ((path.hashCode() & 0x7fffffff) % 1000) / 1000.0F;
                 for (int i = 0; i < mips.length; i++) {
                     NativeImage img = mips[i];
                     int w = img.getWidth(), h = img.getHeight();
                     for (int y = 0; y < h; y++)
                         for (int x = 0; x < w; x++) {
-                            int p = orig[i][y * w + x];
-                            img.setPixelRGBA(x, y, level <= 0 ? p : shade(p, level, thr));
+                            int p = useGold ? gold[((y << i) & 15) * 16 + ((x << i) & 15)] : orig[i][y * w + x];
+                            img.setPixelRGBA(x, y, level <= 0 || immune ? p : shade(p, level, thr));
                         }
                     img.upload(i, sprite.getX() >> i, sprite.getY() >> i, 0, 0, w, h, false, false, false, false);
                 }
             }
         } catch (Throwable t) {
             mipFailed = true;
-            com.mojang.logging.LogUtils.getLogger().error("Corrupção de texturas desativada por erro", t);
+            com.mojang.logging.LogUtils.getLogger().error("Troca de texturas do atlas desativada por erro", t);
         }
     }
 
@@ -241,7 +273,7 @@ public class ClientCorruption {
         }
 
         @SubscribeEvent public static void stitched(TextureStitchEvent.Post event) {
-            if (step > 0 && TextureAtlas.LOCATION_BLOCKS.equals(event.getAtlas().location())) applyAtlas(event.getAtlas());
+            if ((step > 0 || golden) && TextureAtlas.LOCATION_BLOCKS.equals(event.getAtlas().location())) applyAtlas(event.getAtlas());
         }
     }
 
