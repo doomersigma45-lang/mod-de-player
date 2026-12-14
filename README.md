@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.33.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.34.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -126,7 +126,7 @@ No modo terror (assistente já virou Stalker), **dormir** leva você a uma de 6 
 
 Cada dimensão tem blocos próprios (aba Blocos de Construção). Texturas Golden Days: "Golden Days Base" por PoeticRainbow (ver `assets/parasiteassistant/golden/credits.txt`).
 
-### 0.33.0
+### 0.34.0
 - A corrupção do mundo (texturas, água preta, mobs corrompidos, creeper 5x) só acontece no **overworld**.
 - Nenhum mob nasce nas dimensões distorcidas (só peixes dos aquários).
 - **industrial_hell:** maioria em corredores apertados, alguns salões abertos; todos os blocos são inquebráveis.
@@ -134,10 +134,14 @@ Cada dimensão tem blocos próprios (aba Blocos de Construção). Texturas Golde
 - **fogcore:** árvores mortas, sem folhas, de madeira escura.
 - **dreamcore:** casas isoladas e portas abertas com portal preto no topo de morros; o portal leva a outra dimensão de sonho.
 
-### 0.33.0 – mobs únicos das dimensões
+### 0.34.0 – mobs únicos das dimensões
 Cada mob existe em **um único exemplar**; se morrer, ressurge depois de 3 a 6 minutos para stalkear/atacar de novo.
 - **dreamcore:** *Dream man* (17 HP, 6,7 de dano, rápido, escala paredes, anda de quatro) e *Eye* (25 HP, 7 de dano, atravessa blocos, stalkeia).
 - **fogcore:** *Slenderman* (450 HP, 80 de dano, teletransporte, agarra, assiste de longe; base de enderman com textura/sons do pack) e *The Rake* (35 HP, 10 de dano, corre, rasteja por frestas; modelo/textura do CreepyPastaCraft).
 - **terror:** *Herobrine* (1500 HP, 150 de dano, invencível, atravessa paredes, raios, tira mobs/jogador do mundo, rouba itens).
 - **industrial_hell:** *Unfortunate Development* (do Stalker Overhaul: modelo, textura e sons; 500 HP; laser, stalk, quebra blocos).
 Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), pack Slenderman "The MC Arrival" (textura/sons).
+
+### 0.34.0
+- Unfortunate Development agora usa **GeckoLib** (mesmo modelo/animações do mod original: correr ao caçar, andar calmo, parado, "avistou"), então fica de frente certa. **Requer o GeckoLib 4.8.6 instalado** junto do mod.
+- 1350 de vida e 90 de dano; ele e o laser quebram os blocos da dimensão (menos bedrock).

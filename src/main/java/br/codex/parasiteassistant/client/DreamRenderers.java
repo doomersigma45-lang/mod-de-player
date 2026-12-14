@@ -181,44 +181,5 @@ public final class DreamRenderers {
         @Override public ResourceLocation getTextureLocation(HerobrineEntity e) { return tex("herobrine"); }
     }
 
-    // ---------------------------------------------------------------- Unfortunate Development (modelo geo do Stalker Overhaul)
-    static class UdRenderer extends EntityRenderer<UnfortunateEntity> {
-        private static final ResourceLocation GEO = new ResourceLocation(ParasiteAssistant.MODID, "geo/unfortunate_development.geo.json");
-        private BedrockGeo geo;
-        private boolean failed;
-
-        UdRenderer(EntityRendererProvider.Context c) { super(c); this.shadowRadius = 0.8F; }
-
-        @Override public void render(UnfortunateEntity e, float yaw, float partial, PoseStack ps, MultiBufferSource buf, int light) {
-            if (failed) return;
-            if (geo == null) {
-                try { geo = new BedrockGeo(GEO); }
-                catch (Throwable t) { failed = true; com.mojang.logging.LogUtils.getLogger().error("Falha ao carregar o modelo do Unfortunate Development", t); return; }
-            }
-            float body = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
-            float swing = e.walkAnimation.position(partial), amount = Math.min(1.0F, e.walkAnimation.speed(partial));
-            geo.resetAnim();
-            float s = Mth.cos(swing * 0.6662F) * 0.9F * amount;
-            animate("upperleftleg", s); animate("upperrightleg", -s);
-            animate("leftupperarm", -s * 0.6F); animate("rightupperarm", s * 0.6F);
-            ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(180.0F - body));
-            ps.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
-            int overlay = LivingEntityRenderer.getOverlayCoords(e, 0.0F);
-            geo.render(ps, buf.getBuffer(RenderType.entityCutoutNoCull(tex("unfortunate_development"))), light, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
-            geo.render(ps, buf.getBuffer(RenderType.eyes(tex("unfortunate_development_eyes"))), 0xF000F0, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-            geo.render(ps, buf.getBuffer(RenderType.eyes(tex("unfortunate_development_glowmask"))), 0xF000F0, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-            ps.popPose();
-            super.render(e, yaw, partial, ps, buf, light);
-        }
-
-        private void animate(String bone, float z) {
-            BedrockGeo.Bone b = geo.bone(bone);
-            if (b != null) b.animZ = z;
-        }
-
-        @Override public ResourceLocation getTextureLocation(UnfortunateEntity e) { return tex("unfortunate_development"); }
-    }
-
     private DreamRenderers() { }
 }
