@@ -40,6 +40,14 @@ public final class ModBlocks {
         return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(hardness, 6.0F).sound(sound);
     }
 
+    public static final RegistryObject<Block> DREAM_PORTAL = dim("dream_portal", () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK)
+            .strength(-1.0F, 3600000.0F).noCollission().noLootTable().lightLevel(s -> 3)) {
+        @Override public void entityInside(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.Level level,
+                                           net.minecraft.core.BlockPos pos, net.minecraft.world.entity.Entity entity) {
+            if (level.isClientSide || !(entity instanceof net.minecraft.server.level.ServerPlayer p)) return;
+            br.codex.parasiteassistant.DistortedEvents.portal(p);
+        }
+    });
     public static final RegistryObject<Block> AERO_GLASS = dim("aero_glass", () -> new net.minecraft.world.level.block.GlassBlock(
             BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.GLASS).noOcclusion()
                     .isValidSpawn((s, l, p, t) -> false).isRedstoneConductor((s, l, p) -> false)
@@ -54,9 +62,9 @@ public final class ModBlocks {
     public static final RegistryObject<Block> DISTORTED_STONE = dim("distorted_stone", () -> new Block(solid(2.0F, SoundType.DEEPSLATE)));
     public static final RegistryObject<Block> GLITCH_BLOCK = dim("glitch_block", () -> new Block(solid(1.0F, SoundType.AMETHYST).lightLevel(s -> 8)));
     public static final RegistryObject<Block> FOG_BRICK = dim("fog_brick", () -> new Block(solid(2.0F, SoundType.STONE)));
-    public static final RegistryObject<Block> RUSTY_PLATE = dim("rusty_plate", () -> new Block(solid(3.0F, SoundType.METAL)));
-    public static final RegistryObject<Block> PIPE_BLOCK = dim("pipe_block", () -> new Block(solid(3.0F, SoundType.COPPER)));
-    public static final RegistryObject<Block> GEAR_BLOCK = dim("gear_block", () -> new Block(solid(3.5F, SoundType.METAL)));
+    public static final RegistryObject<Block> RUSTY_PLATE = dim("rusty_plate", () -> new Block(solid(-1.0F, SoundType.METAL).strength(-1.0F, 3600000.0F)));
+    public static final RegistryObject<Block> PIPE_BLOCK = dim("pipe_block", () -> new Block(solid(-1.0F, SoundType.COPPER).strength(-1.0F, 3600000.0F)));
+    public static final RegistryObject<Block> GEAR_BLOCK = dim("gear_block", () -> new Block(solid(-1.0F, SoundType.METAL).strength(-1.0F, 3600000.0F)));
 
     private ModBlocks() { }
 }

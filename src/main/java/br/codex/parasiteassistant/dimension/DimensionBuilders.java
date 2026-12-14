@@ -128,91 +128,196 @@ final class DimensionBuilders {
         }
     }
 
+    /** Árvore morta de madeira escura, sem folhas, com galhos tortos. */
+    static void deadTree(Ctx c, int x, int y, int z) {
+        BlockState log = b(Blocks.DARK_OAK_LOG);
+        int h = 7 + c.r.nextInt(6);
+        for (int i = 1; i <= h; i++) {
+            c.set(x, y + i, z, log);
+            if (i <= 3) { c.set(x + 1, y + i, z, log); c.set(x, y + i, z + 1, log); }
+        }
+        int branches = 3 + c.r.nextInt(4);
+        for (int k = 0; k < branches; k++) {
+            int dx = c.r.nextInt(3) - 1, dz = c.r.nextInt(3) - 1;
+            if (dx == 0 && dz == 0) dx = 1;
+            int by = y + h / 2 + c.r.nextInt(Math.max(1, h / 2)), len = 3 + c.r.nextInt(4);
+            for (int s = 1; s <= len; s++) {
+                int bx = x + dx * s, bz = z + dz * s, bby = by + (s + 1) / 2;
+                c.set(bx, bby, bz, log);
+                if (s == len) { c.set(bx + dz, bby + 1, bz + dx, log); c.set(bx - dz, bby, bz - dx, log); }
+            }
+        }
+        c.set(x, y + h + 1, z, log);
+    }
+
     // ------------------------------------------------------------------ 1. Frutiger Aero
+    static boolean aeroPlains(int cx, int cz) {
+        if (Math.abs(cx) <= 1 && Math.abs(cz) <= 1) return false;
+        return noise(cx * 0.22D + 30.0D, cz * 0.22D) > 0.25D;
+    }
+
+    static void bubbleTree(Ctx c, int x, int z) {
+        c.fill(x, 64, z, x, 66, z, b(Blocks.QUARTZ_PILLAR));
+        for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy <= 4; dy++) for (int dz = -2; dz <= 2; dz++)
+            if (dx * dx + (dy - 2) * (dy - 2) + dz * dz <= 5) c.set(x + dx, 67 + dy, z + dz, b(c.r.nextBoolean() ? Blocks.LIME_STAINED_GLASS : Blocks.LIGHT_BLUE_STAINED_GLASS));
+    }
+
     static void frutiger(Ctx c) {
         BlockState quartz = b(Blocks.SMOOTH_QUARTZ), white = b(Blocks.WHITE_CONCRETE), cyan = b(Blocks.CYAN_CONCRETE);
+        boolean plains = aeroPlains(c.cx, c.cz);
         for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++) {
                 c.set(x, 0, z, b(Blocks.BEDROCK));
-                for (int y = 1; y <= 62; y++) c.set(x, y, z, quartz);
-                boolean road = x < 3 || z < 3;
-                c.set(x, 63, z, road && (x == 1 || z == 1) ? cyan : white);
+                for (int y = 1; y <= 62; y++) c.set(x, y, z, plains ? b(y < 60 ? Blocks.STONE : Blocks.DIRT) : quartz);
+                boolean road = !plains && (x < 3 || z < 3);
+                if (plains) {
+                    c.set(x, 63, z, b(Blocks.GRASS_BLOCK));
+                    int roll = c.r.nextInt(100);
+                    if (roll < 3) c.set(x, 64, z, b(c.r.nextBoolean() ? Blocks.AZURE_BLUET : Blocks.CORNFLOWER));
+                    else if (roll < 14) c.set(x, 64, z, b(Blocks.GRASS));
+                } else c.set(x, 63, z, road && (x == 1 || z == 1) ? cyan : white);
             }
+        if (plains) {
+            int t = c.hash(1) % 6;
+            if (t == 1) dome(c);
+            else if (t == 2) { // lagoa com árvores-bolha
+                c.fill(5, 63, 5, 11, 63, 11, b(Blocks.WATER));
+                c.set(8, 62, 8, b(Blocks.SEA_LANTERN));
+                for (int i = 0; i < 3; i++) bubbleTree(c, 2 + c.r.nextInt(12), 2 + c.r.nextInt(3) + (i % 2) * 10);
+            } else if (c.r.nextInt(3) == 0) bubbleTree(c, 4 + c.r.nextInt(8), 4 + c.r.nextInt(8));
+            return;
+        }
         c.fill(2, 64, 2, 2, 67, 2, b(Blocks.QUARTZ_PILLAR));
         c.set(2, 68, 2, ModBlocks.AERO_LAMP.get().defaultBlockState());
         int type = (c.cx == 0 && c.cz == 0) ? 0 : c.hash(1) % 10;
-        if (type <= 1) { // parque com lagoa e árvores-bolha
-            c.fill(6, 63, 6, 10, 63, 10, b(Blocks.WATER));
-            c.set(8, 64, 8, b(Blocks.SEA_LANTERN));
-            for (int i = 0; i < 3; i++) {
-                int x = 4 + c.r.nextInt(10), z = 4 + c.r.nextInt(10);
-                if (x >= 5 && x <= 11 && z >= 5 && z <= 11) continue;
-                c.fill(x, 64, z, x, 66, z, b(Blocks.QUARTZ_PILLAR));
-                for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy <= 4; dy++) for (int dz = -2; dz <= 2; dz++)
-                    if (dx * dx + (dy - 2) * (dy - 2) + dz * dz <= 5) c.set(x + dx, 67 + dy, z + dz, b(Blocks.LIME_STAINED_GLASS));
-            }
-        } else if (type <= 3) { // aquário gigante
-            for (int x = 4; x <= 14; x++) for (int z = 4; z <= 14; z++) c.set(x, 63, z, b(Blocks.SAND));
-            c.fill(5, 64, 5, 13, 70, 13, b(Blocks.WATER));
-            BlockState glass = ModBlocks.AERO_GLASS.get().defaultBlockState();
-            for (int y = 64; y <= 72; y++)
-                for (int x = 4; x <= 14; x++)
-                    for (int z = 4; z <= 14; z++) {
-                        boolean edge = x == 4 || x == 14 || z == 4 || z == 14;
-                        boolean corner = (x == 4 || x == 14) && (z == 4 || z == 14);
-                        if (corner) c.set(x, y, z, b(Blocks.QUARTZ_PILLAR));
-                        else if (edge || y == 72) c.set(x, y, z, glass);
-                    }
-            Block[] corals = {Blocks.TUBE_CORAL_BLOCK, Blocks.BRAIN_CORAL_BLOCK, Blocks.BUBBLE_CORAL_BLOCK, Blocks.FIRE_CORAL_BLOCK, Blocks.HORN_CORAL_BLOCK};
-            for (int i = 0; i < 9; i++) c.set(5 + c.r.nextInt(9), 64, 5 + c.r.nextInt(9), b(corals[c.r.nextInt(corals.length)]));
-            c.set(5, 64, 5, b(Blocks.SEA_LANTERN));
-            c.set(13, 64, 13, b(Blocks.SEA_LANTERN));
-            c.set(5, 64, 13, b(Blocks.SEA_LANTERN));
-            c.set(13, 64, 5, b(Blocks.SEA_LANTERN));
-            if (c.chunk instanceof ProtoChunk proto) {
-                for (int i = 0; i < 13; i++) {
-                    String id = i < 8 ? "minecraft:tropical_fish" : i < 11 ? "minecraft:cod" : "minecraft:pufferfish";
-                    CompoundTag t = new CompoundTag();
-                    t.putString("id", id);
-                    ListTag pos = new ListTag();
-                    pos.add(DoubleTag.valueOf(c.bx + 6 + c.r.nextInt(7) + 0.5D));
-                    pos.add(DoubleTag.valueOf(65 + c.r.nextInt(5)));
-                    pos.add(DoubleTag.valueOf(c.bz + 6 + c.r.nextInt(7) + 0.5D));
-                    t.put("Pos", pos);
-                    ListTag motion = new ListTag();
-                    for (int k = 0; k < 3; k++) motion.add(DoubleTag.valueOf(0.0D));
-                    t.put("Motion", motion);
-                    ListTag rot = new ListTag();
-                    rot.add(FloatTag.valueOf(c.r.nextFloat() * 360.0F));
-                    rot.add(FloatTag.valueOf(0.0F));
-                    t.put("Rotation", rot);
-                    t.putBoolean("PersistenceRequired", true);
-                    if (i < 8) t.putInt("Variant", c.r.nextInt(2) | (c.r.nextInt(6) << 8) | (c.r.nextInt(16) << 16) | (c.r.nextInt(16) << 24));
-                    proto.addEntity(t);
+        if (type <= 1) park(c);
+        else if (type <= 3) aquarium(c);
+        else if (type == 4) dome(c);
+        else tower(c);
+    }
+
+    static void park(Ctx c) {
+        c.fill(6, 63, 6, 10, 63, 10, b(Blocks.WATER));
+        c.set(8, 64, 8, b(Blocks.SEA_LANTERN));
+        for (int i = 0; i < 3; i++) {
+            int x = 4 + c.r.nextInt(10), z = 4 + c.r.nextInt(10);
+            if (x >= 5 && x <= 11 && z >= 5 && z <= 11) continue;
+            bubbleTree(c, x, z);
+        }
+    }
+
+    /** Cúpula geodésica branca e verde, como na referência: costelas de quartzo e vidro, jardim e sofás dentro. */
+    static void dome(Ctx c) {
+        int cx = 9, cz = 9;
+        for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
+            double fl = Math.sqrt(dx * dx + dz * dz);
+            if (fl <= 5.2D) c.set(cx + dx, 63, cz + dz, fl <= 3.2D ? b(Blocks.GRASS_BLOCK) : b(Blocks.SMOOTH_QUARTZ));
+            for (int dy = 0; dy <= 6; dy++) {
+                double r = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (r >= 5.0D && r <= 6.0D) {
+                    boolean rib = (dx + dz) % 3 == 0 || (dx - dz) % 3 == 0 || dy % 3 == 0;
+                    c.set(cx + dx, 64 + dy, cz + dz, rib ? b(Blocks.QUARTZ_BLOCK) : (c.r.nextInt(5) == 0 ? b(Blocks.LIME_STAINED_GLASS) : ModBlocks.AERO_GLASS.get().defaultBlockState()));
                 }
             }
-        } else { // torre de vidro azul/verde
-            Block[] glasses = {ModBlocks.AERO_GLASS.get(), Blocks.LIGHT_BLUE_STAINED_GLASS, Blocks.CYAN_STAINED_GLASS, Blocks.LIME_STAINED_GLASS};
-            BlockState glass = b(glasses[c.r.nextInt(glasses.length)]);
-            int w = 7 + 2 * c.r.nextInt(3), d = 7 + 2 * c.r.nextInt(3);
-            int x0 = 4 + (11 - w) / 2, z0 = 4 + (11 - d) / 2, x1 = x0 + w - 1, z1 = z0 + d - 1;
-            int floors = c.r.nextInt(6) == 0 ? 20 : 3 + c.r.nextInt(10);
-            int top = 64 + floors * 5;
-            for (int y = 64; y <= top; y++)
-                for (int x = x0; x <= x1; x++)
-                    for (int z = z0; z <= z1; z++) {
-                        boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
-                        boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
-                        boolean slab = (y - 64) % 5 == 0;
-                        if (y == top) c.set(x, y, z, edge ? b(Blocks.SEA_LANTERN) : white());
-                        else if (corner) c.set(x, y, z, b(Blocks.QUARTZ_PILLAR));
-                        else if (edge) c.set(x, y, z, slab ? white() : glass);
-                        else if (slab && y > 64) c.set(x, y, z, white());
-                        else c.set(x, y, z, b(Blocks.AIR));
-                    }
-            int mid = (x0 + x1) / 2;
-            c.fill(mid - 1, 64, z0, mid + 1, 66, z0, b(Blocks.AIR));
-            for (int f = 0; f < floors; f++) c.set(mid, 64 + f * 5 + 4, (z0 + z1) / 2, b(Blocks.SEA_LANTERN));
+        }
+        c.fill(cx - 1, 64, cz - 6, cx + 1, 66, cz - 5, b(Blocks.AIR)); // entrada
+        c.fill(cx - 1, 63, cz - 1, cx + 1, 63, cz + 1, b(Blocks.WATER));
+        c.set(cx, 62, cz, b(Blocks.SEA_LANTERN));
+        for (int i = 0; i < 5; i++) { double a = i * 1.2566D; c.set(cx + (int) Math.round(Math.cos(a) * 3.8D), 64, cz + (int) Math.round(Math.sin(a) * 3.8D), b(i % 2 == 0 ? Blocks.POTTED_FERN : Blocks.LIME_WOOL)); }
+        c.fill(cx - 2, 64, cz + 3, cx + 2, 64, cz + 3, b(Blocks.LIME_WOOL));
+        c.fill(cx - 2, 65, cz + 4, cx + 2, 65, cz + 4, b(Blocks.LIME_CONCRETE));
+    }
+
+    static void aquarium(Ctx c) {
+        for (int x = 4; x <= 14; x++) for (int z = 4; z <= 14; z++) c.set(x, 63, z, b(Blocks.SAND));
+        c.fill(5, 64, 5, 13, 70, 13, b(Blocks.WATER));
+        BlockState glass = ModBlocks.AERO_GLASS.get().defaultBlockState();
+        for (int y = 64; y <= 72; y++)
+            for (int x = 4; x <= 14; x++)
+                for (int z = 4; z <= 14; z++) {
+                    boolean edge = x == 4 || x == 14 || z == 4 || z == 14;
+                    boolean corner = (x == 4 || x == 14) && (z == 4 || z == 14);
+                    if (corner) c.set(x, y, z, b(Blocks.QUARTZ_PILLAR));
+                    else if (edge || y == 72) c.set(x, y, z, glass);
+                }
+        Block[] corals = {Blocks.TUBE_CORAL_BLOCK, Blocks.BRAIN_CORAL_BLOCK, Blocks.BUBBLE_CORAL_BLOCK, Blocks.FIRE_CORAL_BLOCK, Blocks.HORN_CORAL_BLOCK};
+        for (int i = 0; i < 9; i++) c.set(5 + c.r.nextInt(9), 64, 5 + c.r.nextInt(9), b(corals[c.r.nextInt(corals.length)]));
+        c.set(5, 64, 5, b(Blocks.SEA_LANTERN));
+        c.set(13, 64, 13, b(Blocks.SEA_LANTERN));
+        c.set(5, 64, 13, b(Blocks.SEA_LANTERN));
+        c.set(13, 64, 5, b(Blocks.SEA_LANTERN));
+        if (c.chunk instanceof ProtoChunk proto) {
+            for (int i = 0; i < 13; i++) {
+                String id = i < 8 ? "minecraft:tropical_fish" : i < 11 ? "minecraft:cod" : "minecraft:pufferfish";
+                CompoundTag t = new CompoundTag();
+                t.putString("id", id);
+                ListTag pos = new ListTag();
+                pos.add(DoubleTag.valueOf(c.bx + 6 + c.r.nextInt(7) + 0.5D));
+                pos.add(DoubleTag.valueOf(65 + c.r.nextInt(5)));
+                pos.add(DoubleTag.valueOf(c.bz + 6 + c.r.nextInt(7) + 0.5D));
+                t.put("Pos", pos);
+                ListTag motion = new ListTag();
+                for (int k = 0; k < 3; k++) motion.add(DoubleTag.valueOf(0.0D));
+                t.put("Motion", motion);
+                ListTag rot = new ListTag();
+                rot.add(FloatTag.valueOf(c.r.nextFloat() * 360.0F));
+                rot.add(FloatTag.valueOf(0.0F));
+                t.put("Rotation", rot);
+                t.putBoolean("PersistenceRequired", true);
+                if (i < 8) t.putInt("Variant", c.r.nextInt(2) | (c.r.nextInt(6) << 8) | (c.r.nextInt(16) << 16) | (c.r.nextInt(16) << 24));
+                proto.addEntity(t);
+            }
+        }
+    }
+
+    /** Torre de vidro com interior "aero hub": coluna d'água de vidro, salas verdes com sofás e janelão, claraboia oval no topo. */
+    static void tower(Ctx c) {
+        Block[] glasses = {ModBlocks.AERO_GLASS.get(), Blocks.LIGHT_BLUE_STAINED_GLASS, Blocks.CYAN_STAINED_GLASS, Blocks.LIME_STAINED_GLASS};
+        BlockState glass = b(glasses[c.r.nextInt(glasses.length)]);
+        int w = 7 + 2 * c.r.nextInt(3), d = 7 + 2 * c.r.nextInt(3);
+        int x0 = 4 + (11 - w) / 2, z0 = 4 + (11 - d) / 2, x1 = x0 + w - 1, z1 = z0 + d - 1;
+        int floors = c.r.nextInt(6) == 0 ? 14 : 3 + c.r.nextInt(8);
+        int top = 64 + floors * 5, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+        BlockState tube = b(Blocks.CYAN_STAINED_GLASS);
+        for (int y = 64; y <= top; y++)
+            for (int x = x0; x <= x1; x++)
+                for (int z = z0; z <= z1; z++) {
+                    boolean corner = (x == x0 || x == x1) && (z == z0 || z == z1);
+                    boolean edge = x == x0 || x == x1 || z == z0 || z == z1;
+                    boolean slab = (y - 64) % 5 == 0;
+                    int ddx = Math.abs(x - mx), ddz = Math.abs(z - mz);
+                    if (y == top) c.set(x, y, z, edge ? b(Blocks.SEA_LANTERN) : white());
+                    else if (corner) c.set(x, y, z, b(Blocks.QUARTZ_PILLAR));
+                    else if (edge) c.set(x, y, z, slab ? white() : glass);
+                    else if (ddx <= 1 && ddz <= 1) c.set(x, y, z, ddx == 1 || ddz == 1 ? tube : b(Blocks.WATER)); // coluna d'água
+                    else if (slab && y > 64) c.set(x, y, z, white());
+                    else c.set(x, y, z, b(Blocks.AIR));
+                }
+        c.fill(mx - 1, 64, z0, mx + 1, 66, z0, b(Blocks.AIR));
+        c.set(mx, 63, mz, b(Blocks.SEA_LANTERN));
+        BlockState lime = b(Blocks.LIME_CONCRETE), sofa = b(Blocks.LIME_WOOL);
+        for (int f = 0; f < floors; f++) {
+            int fy = f == 0 ? 63 : 64 + 5 * f, slabY = 64 + 5 * (f + 1);
+            if (f == floors - 1) slabY = top;
+            // parede de fundo verde, brilhante, com nicho
+            for (int x = x0 + 1; x < x1; x++) for (int y = fy + 1; y <= fy + 3; y++) c.set(x, y, z1 - 1, lime);
+            c.set(x0 + 2, fy + 2, z1 - 1, b(Blocks.SEA_LANTERN));
+            // sofás e mesinha
+            for (int x = x0 + 2; x <= x1 - 2; x++) if (!(Math.abs(x - mx) <= 1 && Math.abs(z1 - 2 - mz) <= 1)) c.set(x, fy + 1, z1 - 2, sofa);
+            c.set(x0 + 2, fy + 2, z1 - 2, sofa);
+            c.set(x1 - 2, fy + 2, z1 - 2, sofa);
+            c.set(x0 + 1, fy + 1, z0 + 2, b(Blocks.QUARTZ_SLAB));
+            c.set(x0 + 1, fy + 1, z0 + 3, b(Blocks.QUARTZ_SLAB));
+            c.set(x1 - 1, fy + 1, z0 + 1, b(Blocks.POTTED_FERN));
+            c.set(x0 + 1, fy + 1, z0 + 1, b(Blocks.POTTED_FERN));
+            // luminárias no teto
+            if (slabY < top) { c.set(x0 + 1, slabY, z0 + 2, ModBlocks.AERO_LAMP.get().defaultBlockState()); c.set(x1 - 1, slabY, z1 - 2, ModBlocks.AERO_LAMP.get().defaultBlockState()); }
+        }
+        // claraboia oval no topo
+        double rx = Math.max(1.5D, (w - 4) / 2.0D), rz = Math.max(1.5D, (d - 4) / 2.0D);
+        for (int x = x0 + 1; x < x1; x++) for (int z = z0 + 1; z < z1; z++) {
+            double v = Math.pow((x - mx) / rx, 2) + Math.pow((z - mz) / rz, 2);
+            if (v <= 1.0D && !(Math.abs(x - mx) <= 1 && Math.abs(z - mz) <= 1)) c.set(x, top, z, ModBlocks.AERO_GLASS.get().defaultBlockState());
         }
     }
 
@@ -228,24 +333,46 @@ final class DimensionBuilders {
 
     static void dream(Ctx c) {
         boolean town = Math.abs(c.cx) <= 4 && Math.abs(c.cz) <= 4;
+        int kind = town ? -1 : c.hash(2) % 7; // 0 = casa no morro, 1 = porta-portal no morro, 2 = poste solitário
+        int base = dreamH(c.bx + 8, c.bz + 8);
         int[][] hs = new int[16][16];
         for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++) {
-                int h = dreamH(c.bx + x, c.bz + z);
-                hs[x][z] = h;
+                int h = dreamH(c.bx + x, c.bz + z), top = h;
+                boolean path = false;
+                if (kind == 0 || kind == 1) {
+                    double r = Math.hypot(x - 8, z - 8);
+                    int raise = r <= 4.5D ? 5 : r < 8.0D ? (int) Math.round(5.0D * (1.0D - (r - 4.5D) / 3.5D)) : 0;
+                    top = Math.max(h, base + raise);
+                    if ((x == 7 || x == 8) && z <= 4) { top = Math.max(h, base + 1 + z); path = true; }
+                }
+                hs[x][z] = top;
                 c.set(x, 0, z, b(Blocks.BEDROCK));
-                for (int y = 1; y <= h - 4; y++) c.set(x, y, z, b(Blocks.STONE));
-                for (int y = h - 3; y < h; y++) c.set(x, y, z, b(Blocks.DIRT));
+                for (int y = 1; y <= top - 4; y++) c.set(x, y, z, b(Blocks.STONE));
+                for (int y = top - 3; y < top; y++) c.set(x, y, z, b(Blocks.DIRT));
                 boolean road = town && (x < 3 || z < 3);
-                c.set(x, h, z, road ? b(Blocks.DIRT_PATH) : b(Blocks.GRASS_BLOCK));
-                if (!road && !town) {
+                c.set(x, top, z, road || path ? b(Blocks.DIRT_PATH) : b(Blocks.GRASS_BLOCK));
+                if (!road && !town && !path) {
                     int roll = c.r.nextInt(100);
-                    if (roll < 2) c.set(x, h + 1, z, b(c.r.nextBoolean() ? Blocks.OXEYE_DAISY : Blocks.DANDELION));
-                    else if (roll < 12) c.set(x, h + 1, z, b(Blocks.GRASS));
+                    if (roll < 2) c.set(x, top + 1, z, b(c.r.nextBoolean() ? Blocks.OXEYE_DAISY : Blocks.DANDELION));
+                    else if (roll < 12) c.set(x, top + 1, z, b(Blocks.GRASS));
                 }
             }
         if (!town) {
-            if (c.hash(2) % 6 == 0) { // poste de luz solitário
+            int G = base + 5;
+            if (kind == 0) { // casa isolada no topo do morro
+                for (int x = 5; x <= 11; x++) for (int z = 5; z <= 11; z++) { c.set(x, G + 1, z, b(Blocks.AIR)); c.set(x, G + 2, z, b(Blocks.AIR)); }
+                Block[] walls = {ModBlocks.DREAM_SIDING.get(), ModBlocks.DREAM_PINK.get(), ModBlocks.DREAM_BLUE.get(), ModBlocks.DREAM_MINT.get()};
+                house(c, 5, 5, 7, 7, 1 + c.r.nextInt(2), G, b(walls[c.r.nextInt(walls.length)]));
+            } else if (kind == 1) { // porta aberta com portal preto atrás
+                BlockState wall = b(Blocks.WHITE_CONCRETE), portal = ModBlocks.DREAM_PORTAL.get().defaultBlockState();
+                c.fill(7, G + 1, 8, 9, G + 3, 8, wall);
+                c.fill(7, G + 1, 9, 9, G + 3, 11, wall);
+                c.fill(8, G + 1, 9, 8, G + 2, 10, portal);
+                c.fill(7, G + 4, 8, 9, G + 4, 11, wall);
+                c.set(8, G + 1, 8, b(Blocks.OAK_DOOR).setValue(DoorBlock.FACING, Direction.NORTH).setValue(DoorBlock.OPEN, true));
+                c.set(8, G + 2, 8, b(Blocks.OAK_DOOR).setValue(DoorBlock.FACING, Direction.NORTH).setValue(DoorBlock.OPEN, true).setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+            } else if (kind == 2) { // poste de luz solitário
                 int h = hs[8][8];
                 c.fill(8, h + 1, 8, 8, h + 8, 8, b(Blocks.DARK_OAK_FENCE));
                 c.fill(7, h + 8, 8, 9, h + 8, 8, b(Blocks.DARK_OAK_FENCE));
@@ -382,7 +509,7 @@ final class DimensionBuilders {
             c.fill(2, 65, 2, 2, 69, 2, b(Blocks.IRON_BARS));
             c.set(2, 70, 2, b(Blocks.LANTERN));
             if (c.hash(6) % 8 == 0) { // praça com árvore morta
-                c.fill(8, 65, 8, 8, 69, 8, b(Blocks.STRIPPED_OAK_LOG));
+                deadTree(c, 8, hs[8][8], 8);
                 return;
             }
             int w = 7 + c.r.nextInt(5), d = 7 + c.r.nextInt(5), floors = 2 + c.r.nextInt(6);
@@ -404,10 +531,10 @@ final class DimensionBuilders {
             c.fill((x0 + x1) / 2, 65, z0, (x0 + x1) / 2 + 1, 66, z0, b(Blocks.AIR));
             return;
         }
-        int trees = 4 + c.r.nextInt(6);
+        int trees = 5 + c.r.nextInt(6);
         for (int i = 0; i < trees; i++) {
             int x = 3 + c.r.nextInt(10), z = 3 + c.r.nextInt(10);
-            if (c.r.nextInt(3) == 0) oak(c, x, hs[x][z], z); else spruce(c, x, hs[x][z], z);
+            deadTree(c, x, hs[x][z], z);
         }
     }
 
@@ -462,49 +589,76 @@ final class DimensionBuilders {
     }
 
     // ------------------------------------------------------------------ 6. Inferno industrial
+    /** Maioria das chunks: bloco maciço com corredores apertados (3 de largura, 6 de altura). Algumas chunks são salões abertos. */
     static void industrial(Ctx c) {
         BlockState plate = ModBlocks.RUSTY_PLATE.get().defaultBlockState(), pipe = ModBlocks.PIPE_BLOCK.get().defaultBlockState();
-        BlockState gearB = ModBlocks.GEAR_BLOCK.get().defaultBlockState();
-        boolean hole = !(c.cx == 0 && c.cz == 0) && c.hash(7) % 8 == 0;
+        BlockState gearB = ModBlocks.GEAR_BLOCK.get().defaultBlockState(), air = b(Blocks.AIR), iron = b(Blocks.IRON_BLOCK);
+        boolean open = !(c.cx == 0 && c.cz == 0) && c.hash(7) % 5 == 0;
         for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++) {
                 c.set(x, 0, z, b(Blocks.BEDROCK));
                 for (int y = 1; y <= 8; y++) c.set(x, y, z, b(Blocks.LAVA));
-                boolean inHole = hole && x >= 5 && x <= 10 && z >= 5 && z <= 10;
-                if (!inHole) { c.set(x, 39, z, plate); c.set(x, 40, z, plate); }
+                if (!open) for (int y = 9; y <= 119; y++) c.set(x, y, z, plate);
+                else { c.set(x, 39, z, plate); c.set(x, 40, z, plate); }
                 c.set(x, 120, z, plate);
                 c.set(x, 121, z, (x + z + c.cx + c.cz) % 7 == 0 ? b(Blocks.GLOWSTONE) : plate);
             }
-        c.fill(0, 9, 0, 1, 119, 1, plate);              // pilar
+        if (!open) {
+            c.fill(6, 41, 0, 8, 46, 15, air);     // corredor ao longo de z
+            c.fill(0, 41, 6, 15, 46, 8, air);     // corredor ao longo de x
+            if (c.hash(11) % 2 == 0) c.fill(12, 41, 0, 13, 45, 6, air);       // ramal sem saída
+            if (c.hash(13) % 3 == 0) c.fill(1, 41, 10, 5, 45, 15, air);        // outro ramal curto
+            if (c.hash(12) % 4 == 0) c.fill(9, 41, 9, 14, 49, 14, air);        // salinha de máquinas
+            // canos grossos no teto dos corredores
+            for (int x = 0; x < 16; x++) { c.fill(x, 45, 6, x, 46, 6, pipe); c.fill(x, 45, 8, x, 46, 8, pipe); }
+            for (int z = 0; z < 16; z++) { c.fill(6, 45, z, 6, 46, z, pipe); c.fill(8, 45, z, 8, 46, z, pipe); }
+            c.fill(6, 45, 6, 8, 46, 8, air);
+            // lanternas penduradas e correntes
+            for (int x = 2; x < 15; x += 5) c.set(x, 46, 7, b(Blocks.LANTERN).setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+            for (int z = 2; z < 15; z += 5) c.set(7, 46, z, b(Blocks.LANTERN).setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+            for (int i = 0; i < 4; i++) {
+                int x = c.r.nextInt(16), len = 1 + c.r.nextInt(3);
+                for (int k = 0; k < len; k++) c.set(x, 46 - k, 7, b(Blocks.CHAIN));
+            }
+            // engrenagem pequena incrustada na parede
+            if (c.hash(9) % 3 == 0) {
+                for (int dx = -2; dx <= 2; dx++) for (int dy = -2; dy <= 2; dy++) {
+                    double r = Math.sqrt(dx * dx + dy * dy);
+                    if ((r >= 1.4D && r <= 2.4D) || (dx == 0 && dy == 0)) c.set(11 + dx, 43 + dy, 5, gearB);
+                }
+            }
+            // válvulas de ferro nas paredes
+            for (int x = 2; x < 15; x += 4) { c.set(x, 43, 5, iron); c.set(x, 43, 9, iron); }
+            return;
+        }
+        // ---- salão aberto: canos, engrenagem gigante, chaminé
         c.set(2, 41, 2, b(Blocks.LANTERN));
         c.set(13, 41, 13, b(Blocks.LANTERN));
-        // canos: ao longo de x (sempre) e de z (metade das chunks)
         c.fill(0, 52, 6, 15, 53, 7, pipe);
-        c.fill(0, 51, 5, 1, 54, 8, b(Blocks.IRON_BLOCK));
-        c.fill(8, 51, 5, 9, 54, 8, b(Blocks.IRON_BLOCK));
+        c.fill(0, 51, 5, 1, 54, 8, iron);
+        c.fill(8, 51, 5, 9, 54, 8, iron);
         if (c.hash(8) % 2 == 0) {
             c.fill(10, 60, 0, 11, 61, 15, pipe);
-            c.fill(9, 59, 0, 12, 62, 1, b(Blocks.IRON_BLOCK));
-            c.fill(9, 59, 8, 12, 62, 9, b(Blocks.IRON_BLOCK));
+            c.fill(9, 59, 0, 12, 62, 1, iron);
+            c.fill(9, 59, 8, 12, 62, 9, iron);
         }
-        if (c.hash(9) % 3 == 0) { // engrenagem gigante na parede z=3
-            for (int dx = -8; dx <= 8; dx++)
-                for (int dy = -8; dy <= 8; dy++) {
-                    double r = Math.sqrt(dx * dx + dy * dy);
-                    boolean ring = r >= 4.0D && r <= 5.5D, hub = r <= 1.8D;
-                    boolean spoke = r <= 5.0D && (dx == 0 || dy == 0 || Math.abs(dx) == Math.abs(dy));
-                    double ang = Math.atan2(dy, dx), step = Math.PI / 6.0D;
-                    boolean tooth = r > 5.5D && r <= 7.2D && Math.abs(ang - Math.round(ang / step) * step) < 0.2D;
-                    if (ring || hub || spoke || tooth) c.set(8 + dx, 68 + dy, 3, gearB);
-                }
-        }
-        if (c.hash(10) % 5 == 0) { // chaminé com lava no topo
+        c.fill(0, 41, 0, 1, 119, 1, plate);
+        for (int dx = -8; dx <= 8; dx++)
+            for (int dy = -8; dy <= 8; dy++) {
+                double r = Math.sqrt(dx * dx + dy * dy);
+                boolean ring = r >= 4.0D && r <= 5.5D, hub = r <= 1.8D;
+                boolean spoke = r <= 5.0D && (dx == 0 || dy == 0 || Math.abs(dx) == Math.abs(dy));
+                double ang = Math.atan2(dy, dx), step = Math.PI / 6.0D;
+                boolean tooth = r > 5.5D && r <= 7.2D && Math.abs(ang - Math.round(ang / step) * step) < 0.2D;
+                if (ring || hub || spoke || tooth) c.set(8 + dx, 70 + dy, 3, gearB);
+            }
+        if (c.hash(10) % 2 == 0) {
             c.fill(11, 41, 11, 13, 100, 13, b(Blocks.BLACKSTONE));
             c.fill(12, 100, 12, 12, 101, 12, b(Blocks.LAVA));
             c.fill(11, 101, 11, 13, 101, 13, b(Blocks.MAGMA_BLOCK));
             c.set(12, 101, 12, b(Blocks.LAVA));
         }
-        for (int i = 0; i < 3; i++) { // correntes com lanternas penduradas do teto
+        for (int i = 0; i < 3; i++) {
             int x = 2 + c.r.nextInt(12), z = 2 + c.r.nextInt(12), len = 5 + c.r.nextInt(12);
             for (int k = 1; k <= len; k++) c.set(x, 120 - k, z, b(Blocks.CHAIN));
             c.set(x, 119 - len, z, b(Blocks.LANTERN).setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));

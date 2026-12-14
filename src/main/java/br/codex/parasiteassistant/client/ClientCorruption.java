@@ -49,10 +49,19 @@ public class ClientCorruption {
     private static Field mipField;
     private static boolean mipFailed;
 
+    private static volatile int rawStep;
+
     public static void set(int newStep) {
-        if (newStep == step) return;
-        step = newStep;
+        rawStep = newStep;
+        refresh();
+    }
+
+    /** A corrupção só vale no overworld: nas outras dimensões o passo efetivo é 0. */
+    private static void refresh() {
         Minecraft mc = Minecraft.getInstance();
+        int eff = mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD ? rawStep : 0;
+        if (eff == step) return;
+        step = eff;
         applyAtlas(mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS));
     }
 
@@ -97,6 +106,7 @@ public class ClientCorruption {
 
     @SubscribeEvent public static void goldenTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;
+        refresh();
         boolean want = DimensionFx.in("old_minecraft");
         if (want == golden) return;
         golden = want;
@@ -177,7 +187,7 @@ public class ClientCorruption {
     }
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        if (step != 0) set(0);
+        set(0);
     }
 
     private static boolean affected(net.minecraft.world.entity.Entity e) {

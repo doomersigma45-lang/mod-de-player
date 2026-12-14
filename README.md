@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.31.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.32.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -125,3 +125,11 @@ No modo terror (assistente já virou Stalker), **dormir** leva você a uma de 6 
 6. **industrial_hell** – indústria infinita com canos, engrenagens, lava e neblina.
 
 Cada dimensão tem blocos próprios (aba Blocos de Construção). Texturas Golden Days: "Golden Days Base" por PoeticRainbow (ver `assets/parasiteassistant/golden/credits.txt`).
+
+### 0.32.0
+- A corrupção do mundo (texturas, água preta, mobs corrompidos, creeper 5x) só acontece no **overworld**.
+- Nenhum mob nasce nas dimensões distorcidas (só peixes dos aquários).
+- **industrial_hell:** maioria em corredores apertados, alguns salões abertos; todos os blocos são inquebráveis.
+- **frutiger_aero:** parte é planície com grama; as torres têm interior (salas verdes com sofás, coluna d'água, claraboia) e há cúpulas geodésicas.
+- **fogcore:** árvores mortas, sem folhas, de madeira escura.
+- **dreamcore:** casas isoladas e portas abertas com portal preto no topo de morros; o portal leva a outra dimensão de sonho.

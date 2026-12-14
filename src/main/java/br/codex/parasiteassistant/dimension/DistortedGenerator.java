@@ -44,14 +44,7 @@ public class DistortedGenerator extends ChunkGenerator {
                                        ChunkAccess chunk, GenerationStep.Carving step) { }
     @Override public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState random, ChunkAccess chunk) { }
 
-    @Override public void spawnOriginalMobs(WorldGenRegion region) {
-        if (!"old".equals(kind)) return;
-        var cp = region.getCenter();
-        var biome = region.getBiome(cp.getWorldPosition().atY(region.getMaxBuildHeight() - 1));
-        WorldgenRandom rand = new WorldgenRandom(new LegacyRandomSource(RandomSource.create().nextLong()));
-        rand.setDecorationSeed(region.getSeed(), cp.getMinBlockX(), cp.getMinBlockZ());
-        NaturalSpawner.spawnMobsForChunkGeneration(region, biome, cp, rand);
-    }
+    @Override public void spawnOriginalMobs(WorldGenRegion region) { } // nenhum mob nas dimensões
 
     @Override public int getGenDepth() { return 256; }
     @Override public int getSeaLevel() { return 62; }

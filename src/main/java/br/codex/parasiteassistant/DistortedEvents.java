@@ -64,10 +64,19 @@ public final class DistortedEvents {
         if (p.isSleeping()) p.stopSleepInBed(true, true);
         target.getChunk(0, 0);
         int y = name.equals("industrial_hell") ? 41 : target.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 3, 3);
-        p.teleportTo(target, 3.5D, y, 3.5D, p.getYRot(), 0.0F);
+        double sx = name.equals("industrial_hell") ? 7.5D : 3.5D;
+        p.teleportTo(target, sx, y, sx, p.getYRot(), 0.0F);
         p.sendSystemMessage(Component.literal("<???> " + new StringBuilder("você não devia estar aqui").reverse()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         p.sendSystemMessage(Component.literal("Use uma cama para sair desta dimensão.").withStyle(ChatFormatting.DARK_GRAY));
         return true;
+    }
+
+    /** Portal do dreamcore: leva a outra dimensão de sonho (nunca a mesma em que está). */
+    public static void portal(ServerPlayer p) {
+        if (p.tickCount < 40) return;
+        java.util.List<String> options = new java.util.ArrayList<>(NAMES);
+        options.remove(p.level().dimension().location().getPath());
+        enter(p, options.get(p.getRandom().nextInt(options.size())));
     }
 
     public static void leave(ServerPlayer p) {
@@ -93,6 +102,29 @@ public final class DistortedEvents {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         if (event.getEntity() instanceof ServerPlayer p && !event.getLevel().isClientSide) leave(p);
+    }
+
+    /** Nenhum mob nasce nas dimensões distorcidas (peixes dos aquários são colocados na geração; comandos e ovos continuam valendo). */
+    @SubscribeEvent public static void noMobs(net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn event) {
+        if (!(event.getLevel().getLevel() instanceof ServerLevel level) || !isDistorted(level)) return;
+        switch (event.getSpawnType()) {
+            case COMMAND, SPAWN_EGG, BUCKET, MOB_SUMMONED, DISPENSER -> { }
+            default -> event.setSpawnCancelled(true);
+        }
+    }
+
+    /** industrial_hell: nada pode ser quebrado (exceto no criativo), nem por explosão. */
+    @SubscribeEvent public static void unbreakable(net.minecraftforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.getLevel() instanceof Level l && inDim(l, "industrial_hell") && !event.getPlayer().isCreative()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void noBlast(net.minecraftforge.event.level.ExplosionEvent.Detonate event) {
+        if (inDim(event.getLevel(), "industrial_hell")) event.getAffectedBlocks().clear();
+    }
+
+    public static boolean inDim(Level level, String name) {
+        ResourceLocation id = level.dimension().location();
+        return id.getNamespace().equals(ParasiteAssistant.MODID) && id.getPath().equals(name);
     }
 
     @SubscribeEvent public static void noSpawnPoint(PlayerSetSpawnEvent event) {
