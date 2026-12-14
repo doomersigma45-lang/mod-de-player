@@ -339,8 +339,8 @@ final class DimensionBuilders {
 
     static void dream(Ctx c) {
         boolean town = Math.abs(c.cx) <= 4 && Math.abs(c.cz) <= 4;
-        int roll = c.hash(2) % 40;
-        int kind = town ? -1 : roll <= 1 ? 0 : roll == 2 ? 1 : roll <= 4 ? 2 : 9; // 0 = casa no morro, 1 = porta-portal, 2 = poste (raros)
+        int pick = c.hash(2) % 40;
+        int kind = town ? -1 : pick <= 1 ? 0 : pick == 2 ? 1 : pick <= 4 ? 2 : 9; // 0 = casa no morro, 1 = porta-portal, 2 = poste (raros)
         int base = dreamH(c.bx + 8, c.bz + 8);
         int[][] hs = new int[16][16];
         for (int x = 0; x < 16; x++)
