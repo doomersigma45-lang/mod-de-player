@@ -106,7 +106,7 @@ public final class DistortedEvents {
 
     /** Nenhum mob nasce nas dimensões distorcidas (peixes dos aquários são colocados na geração; comandos e ovos continuam valendo). */
     @SubscribeEvent public static void noMobs(net.minecraftforge.event.entity.living.MobSpawnEvent.FinalizeSpawn event) {
-        if (!(event.getLevel().getLevel() instanceof ServerLevel level) || !isDistorted(level)) return;
+        if (!isDistorted(event.getLevel().getLevel())) return;
         switch (event.getSpawnType()) {
             case COMMAND, SPAWN_EGG, BUCKET, MOB_SUMMONED, DISPENSER -> { }
             default -> event.setSpawnCancelled(true);
