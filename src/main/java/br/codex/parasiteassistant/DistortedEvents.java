@@ -1,0 +1,120 @@
+package br.codex.parasiteassistant;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerSetSpawnEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.List;
+
+/** Dormir no modo terror leva o jogador a uma dimensão distorcida; a cama dentro dela é a saída. */
+@Mod.EventBusSubscriber(modid = ParasiteAssistant.MODID)
+public final class DistortedEvents {
+    public static final List<String> NAMES = List.of("frutiger_aero", "dreamcore", "terror", "fogcore", "old_minecraft", "industrial_hell");
+    private static final String RET_DIM = "parasiteassistant_ret_dim", RET_X = "parasiteassistant_ret_x", RET_Y = "parasiteassistant_ret_y",
+            RET_Z = "parasiteassistant_ret_z", UNTIL = "parasiteassistant_dim_until";
+    private static final long STAY_TICKS = 7200L;
+
+    public static boolean isDistorted(Level level) {
+        ResourceLocation id = level.dimension().location();
+        return id.getNamespace().equals(ParasiteAssistant.MODID) && NAMES.contains(id.getPath());
+    }
+
+    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        if (isDistorted(p.level())) {
+            CompoundTag d = AssistantData.of(p);
+            if (d.contains(UNTIL) && p.level().getGameTime() >= d.getLong(UNTIL)) leave(p);
+            return;
+        }
+        if (!p.isSleeping() || p.getSleepTimer() < 60) return;
+        if (!StalkerWorld.get(p.serverLevel()).isTransformed()) return;
+        enter(p, NAMES.get(p.getRandom().nextInt(NAMES.size())));
+    }
+
+    public static boolean enter(ServerPlayer p, String name) {
+        ServerLevel target = p.server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(ParasiteAssistant.MODID, name)));
+        if (target == null) return false;
+        CompoundTag d = AssistantData.of(p);
+        if (!isDistorted(p.level())) {
+            d.putString(RET_DIM, p.level().dimension().location().toString());
+            d.putDouble(RET_X, p.getX());
+            d.putDouble(RET_Y, p.getY());
+            d.putDouble(RET_Z, p.getZ());
+        }
+        d.putLong(UNTIL, target.getGameTime() + STAY_TICKS);
+        if (p.isSleeping()) p.stopSleepInBed(true, true);
+        target.getChunk(0, 0);
+        int y = name.equals("industrial_hell") ? 41 : target.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 3, 3);
+        p.teleportTo(target, 3.5D, y, 3.5D, p.getYRot(), 0.0F);
+        p.sendSystemMessage(Component.literal("<???> " + new StringBuilder("você não devia estar aqui").reverse()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        p.sendSystemMessage(Component.literal("Use uma cama para sair desta dimensão.").withStyle(ChatFormatting.DARK_GRAY));
+        return true;
+    }
+
+    public static void leave(ServerPlayer p) {
+        CompoundTag d = AssistantData.of(p);
+        ServerLevel dest = null;
+        if (d.contains(RET_DIM)) dest = p.server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(d.getString(RET_DIM))));
+        d.remove(UNTIL);
+        if (dest == null || !d.contains(RET_X)) {
+            dest = p.server.overworld();
+            BlockPos s = dest.getSharedSpawnPos();
+            p.teleportTo(dest, s.getX() + 0.5D, s.getY(), s.getZ() + 0.5D, p.getYRot(), 0.0F);
+        } else {
+            p.teleportTo(dest, d.getDouble(RET_X), d.getDouble(RET_Y), d.getDouble(RET_Z), p.getYRot(), 0.0F);
+        }
+        p.sendSystemMessage(Component.literal("Você acordou.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+    }
+
+    /** Cama nas dimensões distorcidas: não explode, apenas manda o jogador de volta. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void bed(PlayerInteractEvent.RightClickBlock event) {
+        if (!isDistorted(event.getLevel())) return;
+        if (!(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof BedBlock)) return;
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        if (event.getEntity() instanceof ServerPlayer p && !event.getLevel().isClientSide) leave(p);
+    }
+
+    @SubscribeEvent public static void noSpawnPoint(PlayerSetSpawnEvent event) {
+        if (event.getEntity() != null && isDistorted(event.getEntity().level())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void commands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("distorted").requires(s -> s.hasPermission(2))
+                .then(Commands.argument("name", StringArgumentType.word())
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                java.util.stream.Stream.concat(NAMES.stream(), java.util.stream.Stream.of("return")), b))
+                        .executes(ctx -> {
+                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                            String n = StringArgumentType.getString(ctx, "name");
+                            if (n.equals("return")) { leave(p); return 1; }
+                            if (!NAMES.contains(n) || !enter(p, n)) {
+                                ctx.getSource().sendFailure(Component.literal("Dimensão desconhecida: " + n));
+                                return 0;
+                            }
+                            return 1;
+                        })));
+    }
+
+    private DistortedEvents() { }
+}

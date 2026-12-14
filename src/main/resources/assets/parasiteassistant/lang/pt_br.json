@@ -23,5 +23,19 @@
   "block.parasiteassistant.dark_water": "Água Negra",
   "entity.parasiteassistant.black_hand": "Mão Negra",
   "advancements.parasiteassistant.bullseye.title": "Bullseye",
-  "advancements.parasiteassistant.bullseye.description": "Seja morto por um esqueleto corrompido"
+  "advancements.parasiteassistant.bullseye.description": "Seja morto por um esqueleto corrompido",
+  "block.parasiteassistant.aero_glass": "Vidro Aero",
+  "block.parasiteassistant.aero_panel": "Painel Aero",
+  "block.parasiteassistant.aero_lamp": "Lâmpada Aero",
+  "block.parasiteassistant.dream_siding": "Parede Sonho Amarela",
+  "block.parasiteassistant.dream_pink": "Parede Sonho Rosa",
+  "block.parasiteassistant.dream_blue": "Parede Sonho Azul",
+  "block.parasiteassistant.dream_mint": "Parede Sonho Menta",
+  "block.parasiteassistant.dream_roof": "Telhado Sonho",
+  "block.parasiteassistant.distorted_stone": "Pedra Distorcida",
+  "block.parasiteassistant.glitch_block": "Bloco Glitch",
+  "block.parasiteassistant.fog_brick": "Tijolo da Névoa",
+  "block.parasiteassistant.rusty_plate": "Placa Enferrujada",
+  "block.parasiteassistant.pipe_block": "Cano Industrial",
+  "block.parasiteassistant.gear_block": "Engrenagem"
 }

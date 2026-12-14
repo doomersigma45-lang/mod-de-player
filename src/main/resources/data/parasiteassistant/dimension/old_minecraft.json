@@ -1,0 +1,16 @@
+{
+ "type": "parasiteassistant:old_minecraft",
+ "generator": {
+  "type": "parasiteassistant:distorted",
+  "kind": "old",
+  "biome_source": {
+   "type": "minecraft:checkerboard",
+   "scale": 3,
+   "biomes": [
+    "parasiteassistant:old_plains",
+    "parasiteassistant:old_jungle",
+    "parasiteassistant:old_desert"
+   ]
+  }
+ }
+}

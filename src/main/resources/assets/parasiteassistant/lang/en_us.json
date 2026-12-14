@@ -23,5 +23,19 @@
   "block.parasiteassistant.dark_water": "Dark Water",
   "entity.parasiteassistant.black_hand": "Black Hand",
   "advancements.parasiteassistant.bullseye.title": "Bullseye",
-  "advancements.parasiteassistant.bullseye.description": "Be killed by a corrupted skeleton"
+  "advancements.parasiteassistant.bullseye.description": "Be killed by a corrupted skeleton",
+  "block.parasiteassistant.aero_glass": "Aero Glass",
+  "block.parasiteassistant.aero_panel": "Aero Panel",
+  "block.parasiteassistant.aero_lamp": "Aero Lamp",
+  "block.parasiteassistant.dream_siding": "Dream Siding",
+  "block.parasiteassistant.dream_pink": "Dream Pink Siding",
+  "block.parasiteassistant.dream_blue": "Dream Blue Siding",
+  "block.parasiteassistant.dream_mint": "Dream Mint Siding",
+  "block.parasiteassistant.dream_roof": "Dream Roof",
+  "block.parasiteassistant.distorted_stone": "Distorted Stone",
+  "block.parasiteassistant.glitch_block": "Glitch Block",
+  "block.parasiteassistant.fog_brick": "Fog Brick",
+  "block.parasiteassistant.rusty_plate": "Rusty Plate",
+  "block.parasiteassistant.pipe_block": "Industrial Pipe",
+  "block.parasiteassistant.gear_block": "Gear Block"
 }

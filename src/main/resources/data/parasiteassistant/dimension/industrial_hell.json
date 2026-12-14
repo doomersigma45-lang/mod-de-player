@@ -1,0 +1,11 @@
+{
+ "type": "parasiteassistant:industrial_hell",
+ "generator": {
+  "type": "parasiteassistant:distorted",
+  "kind": "industrial",
+  "biome_source": {
+   "type": "minecraft:fixed",
+   "biome": "parasiteassistant:industrial_hell"
+  }
+ }
+}

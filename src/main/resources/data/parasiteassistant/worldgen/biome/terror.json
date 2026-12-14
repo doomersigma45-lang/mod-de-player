@@ -1,0 +1,56 @@
+{
+ "temperature": 0.8,
+ "downfall": 0.4,
+ "has_precipitation": false,
+ "effects": {
+  "fog_color": 720911,
+  "sky_color": 0,
+  "water_color": 2752570,
+  "water_fog_color": 0,
+  "grass_color": 1710618,
+  "foliage_color": 1052688,
+  "mood_sound": {
+   "sound": "minecraft:ambient.cave",
+   "tick_delay": 6000,
+   "block_search_extent": 8,
+   "offset": 2.0
+  }
+ },
+ "spawners": {
+  "monster": [
+   {
+    "type": "minecraft:zombie",
+    "weight": 20,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "minecraft:skeleton",
+    "weight": 20,
+    "minCount": 1,
+    "maxCount": 2
+   },
+   {
+    "type": "minecraft:enderman",
+    "weight": 10,
+    "minCount": 1,
+    "maxCount": 1
+   }
+  ]
+ },
+ "spawn_costs": {},
+ "carvers": {},
+ "features": [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  []
+ ]
+}

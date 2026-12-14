@@ -1,0 +1,11 @@
+{
+ "type": "parasiteassistant:terror",
+ "generator": {
+  "type": "parasiteassistant:distorted",
+  "kind": "terror",
+  "biome_source": {
+   "type": "minecraft:fixed",
+   "biome": "parasiteassistant:terror"
+  }
+ }
+}

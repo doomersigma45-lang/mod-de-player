@@ -1,0 +1,11 @@
+{
+ "type": "parasiteassistant:frutiger_aero",
+ "generator": {
+  "type": "parasiteassistant:distorted",
+  "kind": "frutiger",
+  "biome_source": {
+   "type": "minecraft:fixed",
+   "biome": "parasiteassistant:frutiger_aero"
+  }
+ }
+}

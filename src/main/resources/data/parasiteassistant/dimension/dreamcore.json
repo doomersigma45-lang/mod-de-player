@@ -1,0 +1,11 @@
+{
+ "type": "parasiteassistant:dreamcore",
+ "generator": {
+  "type": "parasiteassistant:distorted",
+  "kind": "dream",
+  "biome_source": {
+   "type": "minecraft:fixed",
+   "biome": "parasiteassistant:dreamcore"
+  }
+ }
+}

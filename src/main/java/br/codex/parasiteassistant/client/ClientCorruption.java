@@ -184,9 +184,11 @@ public class ClientCorruption {
 
     private static void sound0(PlaySoundEvent event) {
         SoundInstance s = event.getSound();
-        if (s == null || step < 6) return;
+        boolean terrorDim = DimensionFx.in("terror");
+        if (s == null || (step < 6 && !terrorDim)) return;
         SoundSource src = s.getSource();
-        if (src != SoundSource.HOSTILE && src != SoundSource.NEUTRAL) return;
+        if (!terrorDim && src != SoundSource.HOSTILE && src != SoundSource.NEUTRAL) return;
+        if (src == SoundSource.MUSIC || src == SoundSource.MASTER || src == SoundSource.VOICE) return;
         ResourceLocation id = s.getLocation();
         if (!"minecraft".equals(id.getNamespace()) && !id.getPath().startsWith("entity.")) return;
         String p = id.getPath();
@@ -204,7 +206,7 @@ public class ClientCorruption {
                 if (ForgeRegistries.SOUND_EVENTS.containsKey(candidate)) { target = candidate; break; }
             }
         }
-        float pitch = Math.max(0.5F, s.getPitch() * (0.9F - 0.4F * step / 20.0F));
+        float pitch = Math.max(0.5F, s.getPitch() * (0.9F - 0.4F * Math.max(step, terrorDim ? 20 : 0) / 20.0F));
         event.setSound(new SimpleSoundInstance(target, src, s.getVolume(), pitch, RandomSource.create(), false, 0,
                 SoundInstance.Attenuation.LINEAR, s.getX(), s.getY(), s.getZ(), false));
     }

@@ -30,6 +30,9 @@ class ModSetupEvents {
             event.accept(br.codex.parasiteassistant.fluid.ModFluids.MOLTEN_ITEM);
             event.accept(br.codex.parasiteassistant.fluid.ModFluids.MOLTEN_BUCKET);
         }
+        if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
+            br.codex.parasiteassistant.block.ModBlocks.DIM_ITEMS.forEach(item -> event.accept(item.get()));
+        }
         if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(ModItems.SUPREME_SWORD);
         }
