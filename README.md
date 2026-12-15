@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.35.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.36.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -152,3 +152,9 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 - Ele só escala paredes se o jogador estiver bem acima (5+ blocos) e quebra somente o bloco que bloqueia a subida.
 - Sons `cavenoise_1..4` são ambiente do industrial_hell (primeiro ~30-60 s após entrar, depois a cada 5-7 min).
 - Morrer em uma dimensão de sonho devolve todo o inventário ao renascer.
+
+### 0.36.0
+- Quando o terror está ativo (assistente virou stalker), o mod Re-Avaritia (`avaritia`) é neutralizado, sem precisar dele para compilar:
+  - Armadura de Avaritia: efeitos ruins (fraqueza, lentidão, fadiga, fome), vida reduzida a 1 e qualquer dano mata.
+  - Qualquer item de Avaritia na mão causa 0 de dano; a espada não faz nada.
+  - Itens e blocos de Avaritia não podem ser usados (clique, quebrar, comer, arco); o assistente avisa que o mod é "praticamente inútil".
