@@ -68,23 +68,6 @@
       }
     ]
   },
-  "ud_idle": {
-    "subtitle": "subtitles.parasiteassistant.ud_idle",
-    "sounds": [
-      {
-        "name": "parasiteassistant:ud/cavenoise_1",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "parasiteassistant:ud/cavenoise_2",
-        "attenuation_distance": 48
-      },
-      {
-        "name": "parasiteassistant:ud/cavenoise_3",
-        "attenuation_distance": 48
-      }
-    ]
-  },
   "ud_hurt": {
     "subtitle": "subtitles.parasiteassistant.ud_hurt",
     "sounds": [
@@ -117,6 +100,44 @@
       {
         "name": "parasiteassistant:ud/spotted",
         "attenuation_distance": 48
+      }
+    ]
+  },
+  "ud_cave": {
+    "subtitle": "subtitles.parasiteassistant.ud_cave",
+    "sounds": [
+      {
+        "name": "parasiteassistant:ud/cavenoise_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "parasiteassistant:ud/cavenoise_2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "parasiteassistant:ud/cavenoise_3",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "parasiteassistant:ud/cavenoise_4",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "ud_chase": {
+    "subtitle": "subtitles.parasiteassistant.ud_chase",
+    "sounds": [
+      {
+        "name": "parasiteassistant:ud/chase_1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "parasiteassistant:ud/chase_3",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "parasiteassistant:ud/chase_4",
+        "attenuation_distance": 64
       }
     ]
   }

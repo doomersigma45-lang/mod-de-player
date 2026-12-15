@@ -45,8 +45,9 @@
   "entity.parasiteassistant.rake": "The Rake",
   "entity.parasiteassistant.herobrine": "Herobrine",
   "entity.parasiteassistant.unfortunate_development": "Unfortunate Development",
-  "subtitles.parasiteassistant.ud_idle": "Unfortunate Development",
   "subtitles.parasiteassistant.ud_hurt": "Unfortunate Development",
   "subtitles.parasiteassistant.ud_death": "Unfortunate Development",
-  "subtitles.parasiteassistant.ud_spotted": "Unfortunate Development"
+  "subtitles.parasiteassistant.ud_spotted": "Unfortunate Development",
+  "subtitles.parasiteassistant.ud_cave": "Distant noise",
+  "subtitles.parasiteassistant.ud_chase": "Unfortunate Development"
 }

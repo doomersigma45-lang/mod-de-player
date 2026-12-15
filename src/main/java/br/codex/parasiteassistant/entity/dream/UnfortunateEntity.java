@@ -14,8 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -37,8 +35,9 @@ import java.util.EnumSet;
 
 /** Unfortunate Development (do mod Stalker Overhaul): stalkeia de longe, atira laser e ataca de perto, quebrando os blocos da dimensão. */
 public class UnfortunateEntity extends DreamMob implements GeoEntity {
-    private static final EntityDataAccessor<Boolean> HUNTING = SynchedEntityData.defineId(UnfortunateEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Boolean> SPOTTED = SynchedEntityData.defineId(UnfortunateEntity.class, EntityDataSerializers.BOOLEAN);
+    /** 0 = aproxima sem ser visto, 1 = parado encarando o jogador que o viu, 2 = perseguição. */
+    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(UnfortunateEntity.class, EntityDataSerializers.INT);
+    private static final int APPROACH = 0, FREEZE = 1, CHASE = 2;
 
     private static final String P = "animation.creation.";
     private static final RawAnimation RUN = RawAnimation.begin().then(P + "new_run", Animation.LoopType.LOOP);
@@ -48,7 +47,9 @@ public class UnfortunateEntity extends DreamMob implements GeoEntity {
     private static final RawAnimation SPOT = RawAnimation.begin().then(P + "spotted", Animation.LoopType.PLAY_ONCE);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int laserCharge, laserCooldown = 100, hitCooldown, spottedTicks;
+    private int laserCharge, laserCooldown = 100, hitCooldown, unwatched, chaseSoundCd, pathCd, climbSmash;
+    private double freezeDist;
+    private boolean pathOk, climbing;
 
     public UnfortunateEntity(EntityType<? extends UnfortunateEntity> type, Level level) { super(type, level); }
 
@@ -60,8 +61,7 @@ public class UnfortunateEntity extends DreamMob implements GeoEntity {
 
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(HUNTING, false);
-        entityData.define(SPOTTED, false);
+        entityData.define(STATE, APPROACH);
     }
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
@@ -69,32 +69,43 @@ public class UnfortunateEntity extends DreamMob implements GeoEntity {
     }
 
     private PlayState animate(AnimationState<UnfortunateEntity> state) {
+        int st = entityData.get(STATE);
         boolean moving = state.isMoving();
-        if (entityData.get(HUNTING)) {
-            if (moving) return state.setAndContinue(RUN);
-            return state.setAndContinue(entityData.get(SPOTTED) ? SPOT : RUN_IDLE);
-        }
+        if (st == FREEZE) return state.setAndContinue(SPOT);
+        if (st == CHASE) return state.setAndContinue(moving ? RUN : RUN_IDLE);
         return state.setAndContinue(moving ? CALM_MOVE : CALM_IDLE);
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
 
-    @Override protected void registerGoals() {
-        goalSelector.addGoal(1, new HuntGoal());
-        targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
+    @Override protected void registerGoals() { goalSelector.addGoal(1, new HuntGoal()); }
+
+    private int state() { return entityData.get(STATE); }
+    private void setState(int v) { entityData.set(STATE, v); }
+
+    private void startChase() {
+        setState(CHASE);
+        chaseSoundCd = 0;
+        laserCooldown = Math.max(laserCooldown, 60);
+        getNavigation().stop();
     }
 
-    @Override public void setTarget(LivingEntity target) {
-        if (target != null && getTarget() == null) spottedTicks = 45; // anima "avistou o jogador"
-        super.setTarget(target);
-    }
-
+    /** Percebe o jogador mais próximo de longe e através de blocos (sem precisar de linha de visão). */
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
-        entityData.set(HUNTING, getTarget() != null);
-        if (spottedTicks > 0) spottedTicks--;
-        entityData.set(SPOTTED, spottedTicks > 0);
+        if (tickCount % 5 != 0) return;
+        Player p = nearestPlayer(100.0D);
+        if (p == null) {
+            if (getTarget() != null) { setTarget(null); setState(APPROACH); }
+        } else if (p != getTarget()) {
+            setTarget(p);
+            setState(APPROACH);
+        }
+    }
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide && state() != CHASE && getTarget() != null) startChase();
+        return super.hurt(source, amount);
     }
 
     /** Quebra qualquer bloco (menos bedrock), inclusive os inquebráveis da dimensão. */
@@ -114,11 +125,34 @@ public class UnfortunateEntity extends DreamMob implements GeoEntity {
         @Override public void tick() {
             LivingEntity t = getTarget();
             if (t == null) return;
-            getLookControl().setLookAt(t, 40.0F, 40.0F);
             double d = distanceTo(t);
             if (hitCooldown > 0) hitCooldown--;
             if (laserCooldown > 0) laserCooldown--;
             boolean watched = t instanceof Player p && watchedBy(p);
+            int st = state();
+            if (st == APPROACH) {
+                if (watched) { // foi visto: congela encarando o jogador
+                    setState(FREEZE);
+                    freezeDist = d;
+                    unwatched = 0;
+                    getNavigation().stop();
+                    playSound(ModSounds.UD_SPOTTED.get(), 3.0F, 1.0F);
+                } else {
+                    walk(t, 0.9D);
+                }
+                return;
+            }
+            getLookControl().setLookAt(t, 40.0F, 40.0F);
+            if (st == FREEZE) {
+                getNavigation().stop();
+                setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+                yBodyRot = yHeadRot;
+                unwatched = watched ? 0 : unwatched + 1;
+                // se o jogador se afastar, se aproximar ou parar de olhar, ele ataca
+                if (unwatched > 6 || Math.abs(d - freezeDist) > 2.0D) startChase();
+                return;
+            }
+            if (--chaseSoundCd <= 0) { playSound(ModSounds.UD_CHASE.get(), 4.0F, 1.0F); chaseSoundCd = 160 + random.nextInt(120); }
             if (laserCharge > 0) { // carregando o laser: fica parado
                 getNavigation().stop();
                 laserCharge--;
@@ -132,11 +166,48 @@ public class UnfortunateEntity extends DreamMob implements GeoEntity {
                 if (laserCharge == 0) fire(t);
                 return;
             }
-            if (d > 18.0D && watched) { getNavigation().stop(); return; } // fica parado, assistindo, enquanto é encarado
-            if (d >= 7.0D && d <= 28.0D && laserCooldown <= 0) { laserCharge = 30; return; }
-            getNavigation().moveTo(t, 1.0D);
+            if (d >= 7.0D && d <= 28.0D && laserCooldown <= 0 && hasLineOfSight(t)) { laserCharge = 30; return; }
+            walk(t, 1.35D);
             if (d <= 3.4D && hitCooldown <= 0) { doHurtTarget(t); hitCooldown = 15; }
         }
+    }
+
+    /** Anda até o alvo; se não houver caminho (jogador atrás de blocos), vai em linha reta e abre caminho. */
+    private void walk(LivingEntity t, double speed) {
+        if (tryClimb(t)) return;
+        if (--pathCd <= 0) { pathOk = getNavigation().moveTo(t, speed); pathCd = 10; }
+        if (!pathOk) getMoveControl().setWantedPosition(t.getX(), t.getY(), t.getZ(), speed);
+    }
+
+    /** Só escala quando o jogador está bem acima; quebra apenas o bloco que bloqueia a subida. */
+    private boolean tryClimb(LivingEntity t) {
+        double dy = t.getY() - getY();
+        double hd = Math.hypot(t.getX() - getX(), t.getZ() - getZ());
+        boolean want = hd < 14.0D && (dy > 5.0D || (climbing && dy > 0.5D));
+        if (!want) { climbing = false; return false; }
+        if (!horizontalCollision) {
+            climbing = false; // ainda não chegou na parede: vai reto até ela
+            getMoveControl().setWantedPosition(t.getX(), getY(), t.getZ(), 1.2D);
+            return true;
+        }
+        climbing = true;
+        getNavigation().stop();
+        Vec3 m = getDeltaMovement();
+        setDeltaMovement(m.x * 0.5D, 0.28D, m.z * 0.5D);
+        fallDistance = 0.0F;
+        getMoveControl().setWantedPosition(t.getX(), getY(), t.getZ(), 0.6D);
+        if (++climbSmash >= 3) {
+            climbSmash = 0;
+            double hw = getBbWidth() / 2.0D - 0.05D, y = getBoundingBox().maxY + 0.15D;
+            for (double ox : new double[] { 0.0D, -hw, hw }) {
+                for (double oz : new double[] { 0.0D, -hw, hw }) {
+                    BlockPos bp = BlockPos.containing(getX() + ox, y, getZ() + oz);
+                    BlockState bs = level().getBlockState(bp);
+                    if (!bs.isAir() && !bs.is(Blocks.BEDROCK) && bs.getFluidState().isEmpty()) { level().destroyBlock(bp, false); return true; }
+                }
+            }
+        }
+        return true;
     }
 
     /** O laser destrói os blocos no caminho até o alvo e machuca quem estiver na linha. */
@@ -160,18 +231,17 @@ public class UnfortunateEntity extends DreamMob implements GeoEntity {
 
     @Override public void aiStep() {
         super.aiStep();
-        if (level().isClientSide || tickCount % 4 != 0 || getTarget() == null) return;
+        if (level().isClientSide || tickCount % 4 != 0 || getTarget() == null || climbing || state() == FREEZE) return;
         Vec3 dir = getTarget().position().subtract(position()).multiply(1, 0, 1);
         if (dir.lengthSqr() < 1.0E-4D) return;
         dir = dir.normalize();
         // anda quebrando o que estiver na frente (cabe corredores de 3 de largura e 6 de altura)
         BlockPos front = BlockPos.containing(getX() + dir.x * (getBbWidth() / 2.0D + 0.7D), getY(), getZ() + dir.z * (getBbWidth() / 2.0D + 0.7D));
-        if (horizontalCollision || !level().getBlockState(front).isAir()) {
+        if (horizontalCollision || (!pathOk && !level().getBlockState(front).isAir())) {
             for (int y = 0; y < 4; y++) smash(front.above(y));
         }
     }
 
-    @Override protected SoundEvent getAmbientSound() { return ModSounds.UD_IDLE.get(); }
     @Override protected SoundEvent getHurtSound(DamageSource s) { return ModSounds.UD_HURT.get(); }
     @Override protected SoundEvent getDeathSound() { return ModSounds.UD_DEATH.get(); }
 }

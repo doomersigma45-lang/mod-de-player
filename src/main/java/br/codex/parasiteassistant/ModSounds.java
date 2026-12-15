@@ -17,7 +17,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> STALKER_SCREAM = sound("stalker_scream");
     public static final RegistryObject<SoundEvent> STALKER_STARE = sound("stalker_stare");
 
-    public static final RegistryObject<SoundEvent> UD_IDLE = sound("ud_idle");
+    public static final RegistryObject<SoundEvent> UD_CAVE = sound("ud_cave");
+    public static final RegistryObject<SoundEvent> UD_CHASE = sound("ud_chase");
     public static final RegistryObject<SoundEvent> UD_HURT = sound("ud_hurt");
     public static final RegistryObject<SoundEvent> UD_DEATH = sound("ud_death");
     public static final RegistryObject<SoundEvent> UD_SPOTTED = sound("ud_spotted");

@@ -50,7 +50,7 @@ import java.util.Map;
  */
 public class StalkerEntity extends Monster {
     public static final float GRAB_HIT_DAMAGE = 15.0F;
-    private static final int STALK_FAR = 30, AGGRO_RANGE = 18, LOSE_RANGE = 45;
+    private static final int STALK_FAR = 30, AGGRO_RANGE = 48, LOSE_RANGE = 110;
 
     private static final EntityDataAccessor<Boolean> DOWNED = SynchedEntityData.defineId(StalkerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDimensions DOWNED_SIZE = EntityDimensions.scalable(2.2F, 0.5F);
@@ -74,7 +74,7 @@ public class StalkerEntity extends Monster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 670.0D)
                 .add(Attributes.MOVEMENT_SPEED, 1.0D) // ~3x a velocidade máxima de um cavalo
-                .add(Attributes.ATTACK_DAMAGE, 80.0D).add(Attributes.FOLLOW_RANGE, 64.0D)
+                .add(Attributes.ATTACK_DAMAGE, 80.0D).add(Attributes.FOLLOW_RANGE, 100.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D).add(Attributes.ARMOR, 5.0D);
     }
 
@@ -225,7 +225,7 @@ public class StalkerEntity extends Monster {
     }
 
     private void updateStalking() {
-        stalked = level().getNearestPlayer(getX(), getY(), getZ(), 64.0D, e -> e instanceof Player pl && !pl.isSpectator() && pl.isAlive());
+        stalked = level().getNearestPlayer(getX(), getY(), getZ(), 100.0D, e -> e instanceof Player pl && !pl.isSpectator() && pl.isAlive());
         if (stalked == null) return;
         double d = distanceTo(stalked);
         if (getTarget() == null) {

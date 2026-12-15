@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.34.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.35.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -145,3 +145,10 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 ### 0.34.0
 - Unfortunate Development agora usa **GeckoLib** (mesmo modelo/animações do mod original: correr ao caçar, andar calmo, parado, "avistou"), então fica de frente certa. **Requer o GeckoLib 4.8.6 instalado** junto do mod.
 - 1350 de vida e 90 de dano; ele e o laser quebram os blocos da dimensão (menos bedrock).
+
+### 0.35.0
+- Stalker e Unfortunate Development percebem o jogador de longe (até 100 blocos) e através de blocos.
+- Unfortunate Development: aproxima sem ser visto; quando o jogador o vê ele congela encarando e toca `spotted`; se o jogador se afastar/aproximar ou parar de olhar, persegue tocando `chase_1/3/4`.
+- Ele só escala paredes se o jogador estiver bem acima (5+ blocos) e quebra somente o bloco que bloqueia a subida.
+- Sons `cavenoise_1..4` são ambiente do industrial_hell (primeiro ~30-60 s após entrar, depois a cada 5-7 min).
+- Morrer em uma dimensão de sonho devolve todo o inventário ao renascer.

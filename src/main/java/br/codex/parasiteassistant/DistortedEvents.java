@@ -33,6 +33,40 @@ public final class DistortedEvents {
             RET_Z = "parasiteassistant_ret_z", UNTIL = "parasiteassistant_dim_until";
     private static final long STAY_TICKS = 7200L;
 
+    private static final java.util.Map<java.util.UUID, Long> CAVE = new java.util.HashMap<>();
+    private static final String KEEP = "parasiteassistant_dream_inv";
+
+    /** Sons ambientes do industrial_hell: o primeiro logo depois de entrar e depois a cada 5 a 7 minutos. */
+    private static void caveNoise(ServerPlayer p) {
+        long now = p.level().getGameTime();
+        Long next = CAVE.get(p.getUUID());
+        if (next == null) {
+            CAVE.put(p.getUUID(), now + 600L + p.getRandom().nextInt(600));
+        } else if (now >= next) {
+            p.playNotifySound(ModSounds.UD_CAVE.get(), net.minecraft.sounds.SoundSource.AMBIENT, 1.0F, 1.0F);
+            CAVE.put(p.getUUID(), now + 6000L + p.getRandom().nextInt(2401));
+        }
+    }
+
+    /** Morrer em um sonho não custa os itens: o inventário é guardado na morte e devolvido ao renascer. */
+    @SubscribeEvent public static void dreamDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && isDistorted(p.level())) {
+            p.getPersistentData().put(KEEP, p.getInventory().save(new net.minecraft.nbt.ListTag()));
+        }
+    }
+
+    @SubscribeEvent public static void dreamDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && isDistorted(p.level()) && p.getPersistentData().contains(KEEP)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void dreamClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
+        if (!event.isWasDeath() || !event.getOriginal().getPersistentData().contains(KEEP, 9)) return;
+        net.minecraft.nbt.ListTag saved = event.getOriginal().getPersistentData().getList(KEEP, 10);
+        event.getEntity().getInventory().load(saved);
+        event.getEntity().getPersistentData().remove(KEEP);
+        event.getOriginal().getPersistentData().remove(KEEP);
+    }
+
     public static boolean isDistorted(Level level) {
         ResourceLocation id = level.dimension().location();
         return id.getNamespace().equals(ParasiteAssistant.MODID) && NAMES.contains(id.getPath());
@@ -40,6 +74,8 @@ public final class DistortedEvents {
 
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
+        if (!CAVE.isEmpty() && !inDim(p.level(), "industrial_hell")) CAVE.remove(p.getUUID());
+        if (inDim(p.level(), "industrial_hell")) caveNoise(p);
         if (isDistorted(p.level())) {
             CompoundTag d = AssistantData.of(p);
             if (d.contains(UNTIL) && p.level().getGameTime() >= d.getLong(UNTIL)) leave(p);
