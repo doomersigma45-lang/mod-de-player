@@ -248,7 +248,10 @@ public final class AutoSkills {
             }
         };
         if (item.distanceToSqr(mob) <= 2.5D * 2.5D) take.run();
-        else mob.startErrand(item.blockPosition(), 1.8D, take);
+        else {
+            mob.sayToOwner("Vi " + item.getItem().getHoverName().getString() + " melhor que o meu equipamento!");
+            mob.startErrand(item.blockPosition(), 1.8D, 1.8D, take); // vai correndo
+        }
     }
 
     /** Conquistas ligadas ao que ele carrega (ferro, diamante, ouro). */

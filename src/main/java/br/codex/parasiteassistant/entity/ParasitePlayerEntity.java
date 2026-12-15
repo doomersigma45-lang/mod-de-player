@@ -384,8 +384,13 @@ public class ParasitePlayerEntity extends TamableAnimal {
     private double errandReach;
     private Runnable errandAction;
     private int errandTicks;
+    private double errandSpeed = 1.15D;
     private long lastComplaint;
-    public void startErrand(BlockPos pos, double reach, Runnable action) { errandPos = pos; errandReach = reach; errandAction = action; errandTicks = 0; }
+    public void startErrand(BlockPos pos, double reach, Runnable action) { startErrand(pos, reach, 1.15D, action); }
+    public void startErrand(BlockPos pos, double reach, double speed, Runnable action) {
+        errandPos = pos; errandReach = reach; errandSpeed = speed; errandAction = action; errandTicks = 0;
+    }
+    public double getErrandSpeed() { return errandSpeed; }
     public BlockPos getErrandPos() { return errandPos; }
     public double getErrandReach() { return errandReach; }
     public int bumpErrand() { return ++errandTicks; }

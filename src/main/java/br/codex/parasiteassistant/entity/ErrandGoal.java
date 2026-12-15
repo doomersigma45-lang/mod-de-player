@@ -33,6 +33,6 @@ public class ErrandGoal extends Goal {
             return;
         }
         if (mob.bumpErrand() > 600) { mob.finishErrand(false); return; }
-        if (--repath <= 0) { repath = 10; mob.getNavigation().moveTo(c.x, p.getY(), c.z, 1.15D); }
+        if (--repath <= 0) { repath = 5; mob.getNavigation().moveTo(c.x, p.getY(), c.z, mob.getErrandSpeed()); }
     }
 }

@@ -203,3 +203,4 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 
 ### 0.39.2
 - Pegar equipamento do chão agora é checado a cada 1 s e não depende de o assistente estar "livre" (só de estar sem alvo, fora do terror e em pé). Pega na hora se estiver a até 2,5 blocos; se o item não for melhor que o que ele veste, ele avisa.
+- Ao ver armadura ou espada melhor caída, ele avisa e vai correndo pegar.
