@@ -258,6 +258,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (tickCount % 20 == 3) provokeRaiders();
             tickTiredness();
             tickFurnaceWatch();
+            if (tickCount % 20 == 9) tickPets();
         }
         if (!level().isClientSide && isTerrorMode() && tickCount % 100 == 0) {
             level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT,
@@ -344,6 +345,21 @@ public class ParasitePlayerEntity extends TamableAnimal {
                 sayToOwner(isOrderedToSit() ? "Vou esperar aqui." : "Estou seguindo você.");
             }
             default -> { }
+        }
+    }
+
+    /** Os animais domesticados por ele o seguem, voltam para perto se ficarem longe e ajudam nas lutas (lobos). */
+    private void tickPets() {
+        if (isTerrorMode() || !(getOwner() instanceof Player owner)) return;
+        String ownerId = owner.getUUID().toString();
+        for (net.minecraft.world.entity.Mob pet : level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, getBoundingBox().inflate(48.0D),
+                m -> m.getPersistentData().getString(TameAnimalsGoal.TAMER).equals(ownerId) && m.isAlive())) {
+            if (pet instanceof TamableAnimal t && !getUUID().equals(t.getOwnerUUID())) t.setOwnerUUID(getUUID()); // readota depois que ele reaparece
+            else if (pet instanceof net.minecraft.world.entity.animal.horse.AbstractHorse h && !getUUID().equals(h.getOwnerUUID())) h.setOwnerUUID(getUUID());
+            double d = pet.distanceToSqr(this);
+            if (d > 28.0D * 28.0D) pet.teleportTo(getX() + (random.nextDouble() - 0.5D) * 4.0D, getY(), getZ() + (random.nextDouble() - 0.5D) * 4.0D);
+            else if (d > 8.0D * 8.0D && !pet.isVehicle()) pet.getNavigation().moveTo(this, 1.2D);
+            if (pet instanceof net.minecraft.world.entity.animal.Wolf wolf && getTarget() != null && getTarget().isAlive() && wolf.getTarget() == null) wolf.setTarget(getTarget());
         }
     }
 

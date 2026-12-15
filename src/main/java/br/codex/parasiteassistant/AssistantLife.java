@@ -10,8 +10,6 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.TickEvent;
@@ -91,13 +89,12 @@ public final class AssistantLife {
         LivingEntity dead = event.getEntity();
         if (dead.level().isClientSide) return;
         if (event.getSource().getEntity() instanceof ServerPlayer killer && dead.getPersistentData().getBoolean(TameAnimalsGoal.TAMED_BY_ASSISTANT)) {
-            ParasitePlayerEntity a = GameplayEvents.findAssistant(killer);
-            if (a == null && dead instanceof TamableAnimal t && t.getOwnerUUID() != null && killer.server.getPlayerList().getPlayer(t.getOwnerUUID()) != null) {
-                a = GameplayEvents.findAssistant(killer.server.getPlayerList().getPlayer(t.getOwnerUUID()));
-            }
-            if (a == null && dead instanceof AbstractHorse h && h.getOwnerUUID() != null && killer.server.getPlayerList().getPlayer(h.getOwnerUUID()) != null) {
-                a = GameplayEvents.findAssistant(killer.server.getPlayerList().getPlayer(h.getOwnerUUID()));
-            }
+            ServerPlayer tamer = killer;
+            try {
+                ServerPlayer o = killer.server.getPlayerList().getPlayer(UUID.fromString(dead.getPersistentData().getString(TameAnimalsGoal.TAMER)));
+                if (o != null) tamer = o;
+            } catch (IllegalArgumentException ignored) { }
+            ParasitePlayerEntity a = GameplayEvents.findAssistant(tamer);
             if (a != null) {
                 a.changeMood(-30);
                 a.sayToOwner("Você matou um animal que eu domestiquei! Por quê?!");

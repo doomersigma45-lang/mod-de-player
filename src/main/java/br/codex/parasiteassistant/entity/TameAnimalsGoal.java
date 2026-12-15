@@ -16,9 +16,11 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Vai até lobos, gatos e cavalos selvagens e os domestica para o dono (marcados como "do assistente"). */
+/** Vai até lobos, gatos e cavalos selvagens e os domestica para si mesmo (marcados como "do assistente"). */
 public class TameAnimalsGoal extends Goal {
     public static final String TAMED_BY_ASSISTANT = "parasiteassistant_tamed_by_assistant";
+    /** UUID do jogador dono do assistente que domesticou o animal (sobrevive se o assistente morrer e voltar). */
+    public static final String TAMER = "parasiteassistant_tamer";
 
     private final ParasitePlayerEntity mob;
     private Mob target;
@@ -78,15 +80,16 @@ public class TameAnimalsGoal extends Goal {
         if (ticks >= 60 && mob.getOwner() instanceof Player owner) {
             if (target instanceof TamableAnimal t) {
                 t.setTame(true);
-                t.setOwnerUUID(owner.getUUID());
+                t.setOwnerUUID(mob.getUUID()); // o animal é do assistente, não do jogador
                 t.setTarget(null);
             } else if (target instanceof AbstractHorse h) {
                 h.setTamed(true);
-                h.setOwnerUUID(owner.getUUID());
+                h.setOwnerUUID(mob.getUUID());
             }
             target.getPersistentData().putBoolean(TAMED_BY_ASSISTANT, true);
+            target.getPersistentData().putString(TAMER, owner.getUUID().toString());
             mob.level().broadcastEntityEvent(target, (byte) 7); // corações
-            mob.sayToOwner("Domestiquei " + (target instanceof Wolf ? "um lobo" : target instanceof Cat ? "um gato" : "um cavalo") + " para você!");
+            mob.sayToOwner("Domestiquei " + (target instanceof Wolf ? "um lobo" : target instanceof Cat ? "um gato" : "um cavalo") + ". Ele é meu!");
             target = null;
         }
     }
