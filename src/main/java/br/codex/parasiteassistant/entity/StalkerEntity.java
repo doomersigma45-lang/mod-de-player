@@ -115,7 +115,10 @@ public class StalkerEntity extends Monster {
                 doHurtTarget(t);
             }
             // caminho reto até o jogador, sem pontos de caminho: vira direto para ele e freia antes de chegar
-            double dx = t.getX() - getX(), dz = t.getZ() - getZ();
+            // prevê para onde o jogador vai: mira à frente do movimento dele
+            Vec3 mv = t.getDeltaMovement();
+            double lead = Math.min(8.0D, d * 0.25D);
+            double dx = t.getX() + mv.x * lead - getX(), dz = t.getZ() + mv.z * lead - getZ();
             double h = Math.hypot(dx, dz);
             float yaw = (float) (net.minecraft.util.Mth.atan2(dz, dx) * 57.29577951308232D) - 90.0F;
             setYRot(yaw);

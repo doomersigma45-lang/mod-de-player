@@ -44,7 +44,18 @@ public final class AvaritiaEvents {
             "Você ainda carrega coisas de Avaritia? Elas não valem mais nada.",
             "Infinito? Que piada. Esse mod é praticamente inútil agora."};
 
+    private static final UUID SLOW = UUID.fromString("5d0a8d1e-7a53-4c3c-9d57-3f7a1c0b9e22"),
+            WEAK = UUID.fromString("5d0a8d1e-7a53-4c3c-9d57-3f7a1c0b9e23"), FATIGUE = UUID.fromString("5d0a8d1e-7a53-4c3c-9d57-3f7a1c0b9e24");
+
     private AvaritiaEvents() { }
+
+    private static void curse(Player p, net.minecraft.world.entity.ai.attributes.Attribute attr, UUID id, double amount, boolean on) {
+        AttributeInstance a = p.getAttribute(attr);
+        if (a == null) return;
+        boolean has = a.getModifier(id) != null;
+        if (on && !has) a.addTransientModifier(new AttributeModifier(id, "avaritia_curse", amount, AttributeModifier.Operation.MULTIPLY_TOTAL));
+        else if (!on && has) a.removeModifier(id);
+    }
 
     private static boolean av(ItemStack s) {
         if (s.isEmpty()) return false;
@@ -119,6 +130,16 @@ public final class AvaritiaEvents {
         e.setCanceled(false);
     }
 
+    /** A armadura (e o totem) de Avaritia cancelam a morte; aqui a morte é restaurada. */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true) public static void deathAnyway(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
+        if (!e.isCanceled() || !(e.getEntity() instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || !terror(p.level())) return;
+        boolean carries = wearsAv(p) || holdsAv(p);
+        if (!carries) for (ItemStack s : p.getInventory().items) if (av(s)) { carries = true; break; }
+        if (!carries) return;
+        p.setHealth(0.0F);
+        e.setCanceled(false);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST) public static void fragileHurt(LivingHurtEvent e) {
         if (fragile(e.getEntity())) e.setAmount(1000.0F);
     }
@@ -138,10 +159,20 @@ public final class AvaritiaEvents {
             else if (!wears && has) hp.removeModifier(FRAIL);
         }
         if (wears) {
+            // o Avaritia remove efeitos ruins todo tick; por isso a maldição também vale por atributos (que ele não toca)
+            curse(p, Attributes.MOVEMENT_SPEED, SLOW, -0.6D, true);
+            curse(p, Attributes.ATTACK_DAMAGE, WEAK, -0.8D, true);
+            curse(p, Attributes.ATTACK_SPEED, FATIGUE, -0.5D, true);
+            p.causeFoodExhaustion(1.5F);
             p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 2, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 100, 2, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.HUNGER, 100, 1, false, false));
+        }
+        if (!wears) {
+            curse(p, Attributes.MOVEMENT_SPEED, SLOW, 0.0D, false);
+            curse(p, Attributes.ATTACK_DAMAGE, WEAK, 0.0D, false);
+            curse(p, Attributes.ATTACK_SPEED, FATIGUE, 0.0D, false);
         }
         if (terror && (holdsAv(p) || wears)) {
             long now = p.level().getGameTime();
