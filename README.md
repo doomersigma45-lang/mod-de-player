@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.37.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.37.1.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -166,3 +166,6 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 - Armadura de Avaritia: a maldição agora usa atributos (lentidão, dano, velocidade de ataque), que o Avaritia não remove; a morte cancelada pela armadura/totem de Avaritia é restaurada.
 - Dwellers (Stalker, Spider Stalker e mobs dos sonhos) mais inteligentes: alerta em bando, quem fica parado por 2min30 é caçado por todos, apagam tochas/lanternas ao caçar, stalker prevê o movimento do jogador.
 - Terror mais assustador: batimentos e escuridão crescentes perto de dwellers, passos às costas, gritos distantes, relâmpagos falsos, sussurros invertidos e portas.
+
+### 0.37.1
+- Conjunto completo de Avaritia: o cancelamento/zeragem de dano (hurt e damage) do Avaritia agora é desfeito por último, então a armadura completa também mata com qualquer dano.

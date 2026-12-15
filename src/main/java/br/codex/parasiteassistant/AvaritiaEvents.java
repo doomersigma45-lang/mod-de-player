@@ -130,6 +130,21 @@ public final class AvaritiaEvents {
         e.setCanceled(false);
     }
 
+    /** Com o conjunto completo o Avaritia cancela/zera o dano (ataque, hurt e damage): refazemos depois dele. */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true) public static void fragileHurtLast(LivingHurtEvent e) {
+        if (!fragile(e.getEntity())) return;
+        if (e.getSource().getEntity() instanceof LivingEntity a && holdsAv(a)) return;
+        e.setCanceled(false);
+        e.setAmount(1000.0F);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true) public static void fragileDamageLast(LivingDamageEvent e) {
+        if (!fragile(e.getEntity())) return;
+        if (e.getSource().getEntity() instanceof LivingEntity a && holdsAv(a)) return;
+        e.setCanceled(false);
+        e.setAmount(1000.0F);
+    }
+
     /** A armadura (e o totem) de Avaritia cancelam a morte; aqui a morte é restaurada. */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true) public static void deathAnyway(net.minecraftforge.event.entity.living.LivingDeathEvent e) {
         if (!e.isCanceled() || !(e.getEntity() instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || !terror(p.level())) return;
