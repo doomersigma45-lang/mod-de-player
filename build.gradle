@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'br.codex.parasiteassistant'
-version = '0.38.3'
+version = '0.39.0'
 base { archivesName = 'parasite-assistant' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)

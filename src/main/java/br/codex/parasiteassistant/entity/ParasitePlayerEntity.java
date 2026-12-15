@@ -102,6 +102,9 @@ public class ParasitePlayerEntity extends TamableAnimal {
     private boolean tameMode, foodMode;
     private int foodKills;
     private BlockPos furnaceWatch;
+    private boolean autoTame, autoCollect;
+    private int autoCooldown, idleCycles;
+    private long autoCollectUntil;
     private boolean deliverPending;
     private boolean resting;
     private final ParasiteCombat combat = new ParasiteCombat(this);
@@ -259,6 +262,14 @@ public class ParasitePlayerEntity extends TamableAnimal {
             tickTiredness();
             tickFurnaceWatch();
             if (tickCount % 20 == 9) tickPets();
+            if (autoCooldown > 0 && tickCount % 20 == 0) autoCooldown = Math.max(0, autoCooldown - 20);
+            if (autoCollect && level().getGameTime() > autoCollectUntil) stopAuto();
+            if (tickCount % 100 == 21 && getOwner() instanceof Player) {
+                boolean free = collectMode == COLLECT_NONE && !tameMode && !foodMode && !autoTame && getTarget() == null && !resting
+                        && !isOrderedToSit() && !isTerrorMode() && !deliverPending;
+                idleCycles = free ? idleCycles + 1 : 0;
+                if (free) AutoSkills.cycle(this, idleCycles);
+            }
         }
         if (!level().isClientSide && isTerrorMode() && tickCount % 100 == 0) {
             level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT,
@@ -310,6 +321,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
 
     public void handleMenuAction(Player player, int action, int param) {
         if (level().isClientSide) return;
+        if (action == ACTION_COLLECT || action == ACTION_TAME || action == ACTION_FOOD) { autoCollect = false; autoTame = false; }
         if (isTerrorMode()) { sayToOwner("Não quero conversar agora..."); return; }
         switch (action) {
             case ACTION_GIVE_ITEM -> giveRandomItem(player);
@@ -364,9 +376,37 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     public boolean isTameMode() { return tameMode; }
+    private int tamedCount;
+    public int noteTamed() { return ++tamedCount; }
+    public boolean wantsToTame() { return tameMode || autoTame; }
+    public boolean isAutoTame() { return autoTame; }
+    public boolean isAutoCollect() { return autoCollect; }
+    public int getAutoCooldown() { return autoCooldown; }
+    public void startAutoTame() { autoTame = true; }
+    public void endAutoTame() { autoTame = false; autoCooldown = 1200; }
+    public void startAutoCollect(int mode) {
+        autoCollect = true;
+        collectMode = mode;
+        autoCollectUntil = level().getGameTime() + 3600L;
+        sayToOwner(mode == COLLECT_WOOD ? "Estou sem equipamento; vou buscar madeira." : "Estou sem equipamento; vou procurar minérios.");
+    }
+    /** Fim da coleta automática: guarda os materiais para fabricar (sem entregar tudo ao dono). */
+    public void stopAuto() { collectMode = COLLECT_NONE; autoCollect = false; autoCooldown = 6000; }
+
+    /** Conquista do assistente: aviso no chat como as do jogo e +5 de humor (uma vez por conquista). */
+    public void award(String id, String title) {
+        if (!(getOwner() instanceof ServerPlayer owner)) return;
+        net.minecraft.nbt.CompoundTag d = br.codex.parasiteassistant.AssistantData.of(owner);
+        String key = "parasiteassistant_ach_" + id;
+        if (d.getBoolean(key)) return;
+        d.putBoolean(key, true);
+        owner.server.getPlayerList().broadcastSystemMessage(Component.translatable("chat.type.advancement.task", getDisplayName(),
+                Component.literal("[" + title + "]").withStyle(net.minecraft.ChatFormatting.GREEN)), false);
+        changeMood(5);
+    }
     public boolean isFoodMode() { return foodMode; }
     public int getFoodKills() { return foodKills; }
-    public void addFoodKill() { foodKills++; }
+    public void addFoodKill() { foodKills++; award("hunt", "Caçador"); }
     public void watchFurnace(BlockPos pos) { furnaceWatch = pos; }
 
     /** Avisa quando a comida colocada na fornalha ficou pronta. */
@@ -383,6 +423,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
         collectMode = COLLECT_NONE;
         tameMode = false;
         foodMode = false;
+        autoTame = false;
+        autoCollect = false;
         sayToOwner(message);
         requestDelivery();
     }
@@ -671,6 +713,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
         if (!(level() instanceof ServerLevel serverLevel)) return;
         BlockState state = serverLevel.getBlockState(pos);
         if (state.isAir() || state.getDestroySpeed(serverLevel, pos) < 0.0F) return;
+        if (state.is(net.minecraftforge.common.Tags.Blocks.ORES_DIAMOND)) award("diamond", "Diamantes!");
+        else if (state.is(net.minecraftforge.common.Tags.Blocks.ORES_IRON)) award("iron", "Adquirir ferro");
         List<ItemStack> drops = Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), this, ItemStack.EMPTY);
         serverLevel.destroyBlock(pos, false, this);
         for (ItemStack drop : drops) addToStash(drop);

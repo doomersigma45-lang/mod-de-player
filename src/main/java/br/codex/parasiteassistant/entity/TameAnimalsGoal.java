@@ -24,7 +24,8 @@ public class TameAnimalsGoal extends Goal {
 
     private final ParasitePlayerEntity mob;
     private Mob target;
-    private int ticks, searchCooldown, failedSearches, repath;
+    private int ticks, searchCooldown, failedSearches, repath, lifetime;
+    private final java.util.Set<java.util.UUID> skipped = new java.util.HashSet<>();
 
     public TameAnimalsGoal(ParasitePlayerEntity mob) {
         this.mob = mob;
@@ -32,7 +33,7 @@ public class TameAnimalsGoal extends Goal {
     }
 
     private boolean active() {
-        return mob.isTameMode() && !mob.isTerrorMode() && !mob.isOrderedToSit() && mob.getOwner() instanceof Player && !mob.isDeliverPending();
+        return mob.wantsToTame() && !mob.isTerrorMode() && !mob.isOrderedToSit() && mob.getOwner() instanceof Player && !mob.isDeliverPending();
     }
 
     private static boolean wild(Mob m) {
@@ -46,13 +47,14 @@ public class TameAnimalsGoal extends Goal {
         if (mob.level().isClientSide || !active()) return false;
         if (searchCooldown > 0) { searchCooldown--; return false; }
         List<Mob> found = mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(28.0D), TameAnimalsGoal::wild);
-        found.removeIf(m -> m.distanceToSqr(mob.getOwner()) > 40.0D * 40.0D);
+        found.removeIf(m -> m.distanceToSqr(mob.getOwner()) > 40.0D * 40.0D || skipped.contains(m.getUUID()));
         target = found.stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(mob))).orElse(null);
         if (target == null) {
             searchCooldown = 40;
             if (++failedSearches >= 4) {
                 failedSearches = 0;
-                mob.stopCollecting("Não há mais animais selvagens para domesticar por perto.");
+                if (mob.isAutoTame()) mob.endAutoTame();
+                else mob.stopCollecting("Não há mais animais selvagens para domesticar por perto.");
             }
             return false;
         }
@@ -62,13 +64,14 @@ public class TameAnimalsGoal extends Goal {
 
     @Override public boolean canContinueToUse() { return target != null && target.isAlive() && wild(target) && active(); }
 
-    @Override public void start() { ticks = 0; repath = 0; }
+    @Override public void start() { ticks = 0; repath = 0; lifetime = 0; }
 
     @Override public void stop() { mob.getNavigation().stop(); target = null; }
 
     @Override public void tick() {
         if (target == null) return;
         mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
+        if (++lifetime > 900) { skipped.add(target.getUUID()); target = null; return; } // não alcança: desiste deste
         if (mob.distanceToSqr(target) > 2.6D * 2.6D) {
             ticks = 0;
             if (--repath <= 0) { repath = 10; mob.getNavigation().moveTo(target, 1.1D); }
@@ -90,6 +93,9 @@ public class TameAnimalsGoal extends Goal {
             target.getPersistentData().putString(TAMER, owner.getUUID().toString());
             mob.level().broadcastEntityEvent(target, (byte) 7); // corações
             mob.sayToOwner("Domestiquei " + (target instanceof Wolf ? "um lobo" : target instanceof Cat ? "um gato" : "um cavalo") + ". Ele é meu!");
+            int n = mob.noteTamed();
+            mob.award("tame", "Melhor amigo");
+            if (n >= 3) mob.award("pack", "Líder da matilha");
             target = null;
         }
     }

@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.38.3.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.39.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -184,3 +184,13 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 
 ### 0.38.3
 - O assistente quebra blocos bem mais rápido (cerca de 3x) ao coletar minérios, madeira e ao cavar.
+
+### 0.39.0
+- O assistente age sozinho quando está livre (fora do modo terror), sem precisar de ordens:
+  - Equipa armaduras e espadas melhores que estejam no estoque dele.
+  - Fabrica o que consegue com o estoque, usando as receitas reais: tábuas, gravetos, espadas, armaduras de ferro/diamante e fornalha.
+  - Funde minério de ferro/ouro bruto em fornalhas por perto e recolhe os lingotes.
+  - Domestica lobos, gatos e cavalos selvagens que encontra perto.
+  - Se estiver sem equipamento e livre por ~2 min, sai para buscar madeira ou minérios por até 3 min.
+- Conquistas do assistente (aviso no chat como as do jogo, +5 de humor cada): Melhor amigo, Líder da matilha, Caçador, Chef de cozinha, Diamantes!, Adquirir ferro, Era do Ferro, Mão na massa, Hora de esquentar, Cobrir-me de armadura, Armadura completa, Armado e perigoso.
+- As opções do menu continuam existindo.

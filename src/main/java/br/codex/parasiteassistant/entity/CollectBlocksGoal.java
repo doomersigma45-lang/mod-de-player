@@ -60,7 +60,8 @@ public class CollectBlocksGoal extends Goal {
             if (++failedSearches >= 4) {
                 failedSearches = 0;
                 ignored.clear();
-                mob.stopCollecting("Não encontrei mais nada para coletar por perto.");
+                if (mob.isAutoCollect()) mob.stopAuto();
+                else mob.stopCollecting("Não encontrei mais nada para coletar por perto.");
             }
             return false;
         }

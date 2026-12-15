@@ -179,6 +179,7 @@ public class HuntFoodGoal extends Goal {
             else f.setItem(1, fuel);
         }
         mob.watchFurnace(furnace);
+        mob.award("cook", "Chef de cozinha");
         mob.sayToOwner("Coloquei " + placed + "x " + name + " para assar na fornalha em " + furnace.getX() + ", " + furnace.getY() + ", " + furnace.getZ() + "." + fuelNote);
     }
 
