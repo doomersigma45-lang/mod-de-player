@@ -78,7 +78,7 @@ public class CollectBlocksGoal extends Goal {
         stuckTicks = 0;
         bestDist = Double.MAX_VALUE;
         float hardness = mob.level().getBlockState(target).getDestroySpeed(mob.level(), target);
-        mineNeeded = (int) Mth.clamp(hardness * 8.0F, 10.0F, 60.0F);
+        mineNeeded = (int) Mth.clamp(hardness * 3.0F, 4.0F, 24.0F);
     }
 
     @Override public void stop() {
@@ -95,7 +95,7 @@ public class CollectBlocksGoal extends Goal {
         double reach = mob.getCollectMode() == ParasitePlayerEntity.COLLECT_WOOD ? 6.0D : 4.5D;
         if (dist <= reach) {
             mob.getNavigation().stop();
-            if (++mineTicks % 6 == 0) mob.swing(InteractionHand.MAIN_HAND);
+            if (++mineTicks % 4 == 0) mob.swing(InteractionHand.MAIN_HAND);
             if (mineTicks >= mineNeeded) {
                 mob.breakAndCollect(target);
                 target = null;
@@ -142,7 +142,7 @@ public class CollectBlocksGoal extends Goal {
         double dist = eye.distanceTo(center);
         if (clear && dist <= 4.5D) { // minério à vista e ao alcance: quebra
             mob.getNavigation().stop();
-            if (++mineTicks % 6 == 0) mob.swing(InteractionHand.MAIN_HAND);
+            if (++mineTicks % 4 == 0) mob.swing(InteractionHand.MAIN_HAND);
             if (mineTicks >= mineNeeded) { mob.breakAndCollect(target); target = null; digging = null; }
             return;
         }
@@ -153,13 +153,13 @@ public class CollectBlocksGoal extends Goal {
         if (!clear && stuckTicks > 15 && Vec3.atCenterOf(hitPos).distanceTo(eye) <= 4.5D) { // bloqueado: cava só o bloco do caminho
             BlockState bs = level.getBlockState(hitPos);
             if (bs.getDestroySpeed(level, hitPos) < 0.0F || nearLava(hitPos)) { ignored.add(target.asLong()); target = null; return; }
-            if (!hitPos.equals(digging)) { digging = hitPos; digTicks = 0; digNeeded = (int) Mth.clamp(bs.getDestroySpeed(level, hitPos) * 8.0F, 8.0F, 60.0F); }
+            if (!hitPos.equals(digging)) { digging = hitPos; digTicks = 0; digNeeded = (int) Mth.clamp(bs.getDestroySpeed(level, hitPos) * 3.0F, 3.0F, 24.0F); }
             mob.getNavigation().stop();
-            if (++digTicks % 6 == 0) mob.swing(InteractionHand.MAIN_HAND);
+            if (++digTicks % 4 == 0) mob.swing(InteractionHand.MAIN_HAND);
             if (digTicks >= digNeeded) {
                 level.destroyBlock(hitPos, false, mob);
                 digging = null;
-                pushTicks = 20;
+                pushTicks = 12;
                 stuckTicks = 0;
                 bestDist = Double.MAX_VALUE;
             }

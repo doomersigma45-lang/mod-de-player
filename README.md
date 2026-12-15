@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.38.2.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.38.3.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -181,3 +181,6 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 
 ### 0.38.2
 - Os animais domesticados pertencem ao parasite_player (não ao jogador): ele os leva consigo, os chama de volta se ficarem longe e os lobos ajudam nas lutas dele. Matar um deles ainda custa 30 de humor.
+
+### 0.38.3
+- O assistente quebra blocos bem mais rápido (cerca de 3x) ao coletar minérios, madeira e ao cavar.
