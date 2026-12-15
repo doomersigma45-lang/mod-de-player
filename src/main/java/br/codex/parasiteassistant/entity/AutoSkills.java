@@ -2,6 +2,8 @@ package br.codex.parasiteassistant.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -43,6 +45,8 @@ public final class AutoSkills {
 
     /** Chamado a cada 5 s quando o assistente está livre (sem atividade, sem alvo, sem terror). */
     public static void cycle(ParasitePlayerEntity mob, int idleCycles) {
+        achievements(mob);
+        if (loot(mob)) return;
         equip(mob);
         smelt(mob);
         craft(mob);
@@ -80,53 +84,54 @@ public final class AutoSkills {
         }
     }
 
-    // ---- fabricar (usa as receitas reais do jogo com o que há no estoque) ----
+    // ---- fabricar (usa as receitas reais do jogo; receitas 3x3 exigem uma mesa de trabalho) ----
     private static int count(ParasitePlayerEntity mob, Predicate<ItemStack> p) {
         int n = 0;
         for (ItemStack s : mob.getStash()) if (p.test(s)) n += s.getCount();
         return n;
     }
 
+    private static final class Match {
+        final CraftingRecipe recipe; final int[] used; final boolean table; final ItemStack out;
+        Match(CraftingRecipe recipe, int[] used, boolean table, ItemStack out) { this.recipe = recipe; this.used = used; this.table = table; this.out = out; }
+    }
+
     private static boolean craft(ParasitePlayerEntity mob) {
         int logs = count(mob, s -> s.is(ItemTags.LOGS));
         int planks = count(mob, s -> s.is(ItemTags.PLANKS));
         int sticks = count(mob, s -> s.is(Items.STICK));
-        if (planks < 8 && logs > 0 && make(mob, o -> o.is(ItemTags.PLANKS), null)) return true;
-        boolean wantsTools = false;
-        // armaduras que faltam (diamante antes de ferro)
-        for (int i = 0; i < 4; i++) {
+        if (planks < 8 && logs > 0 && run(mob, o -> o.is(ItemTags.PLANKS), null)) return true;
+        for (int i = 0; i < 4; i++) { // armaduras que faltam (diamante antes de ferro)
             ItemStack cur = mob.getItemBySlot(ARMOR_SLOTS[i]);
             int curDef = cur.getItem() instanceof ArmorItem c ? c.getDefense() : -1;
             for (Item cand : ARMOR[i]) {
                 if (((ArmorItem) cand).getDefense() <= curDef) continue;
-                if (make(mob, o -> o.is(cand), "armor")) return true;
+                if (run(mob, o -> o.is(cand), "armor")) return true;
             }
         }
-        // espada melhor
         ItemStack hand = mob.getMainHandItem();
         int curDmg = hand.getItem() instanceof SwordItem c ? (int) c.getDamage() : -1;
         for (Item cand : SWORDS) {
             if ((int) ((SwordItem) cand).getDamage() <= curDmg) continue;
-            if (cand == Items.WOODEN_SWORD || cand == Items.STONE_SWORD || cand == Items.IRON_SWORD || cand == Items.DIAMOND_SWORD) wantsTools = true;
-            if (sticks < 2 && planks >= 2 && make(mob, o -> o.is(Items.STICK), null)) return true;
-            if (make(mob, o -> o.is(cand), "sword")) return true;
+            if (sticks < 2 && planks >= 2 && run(mob, o -> o.is(Items.STICK), null)) return true;
+            if (run(mob, o -> o.is(cand), "sword")) return true;
         }
-        if (count(mob, s -> s.is(Items.COBBLESTONE)) >= 8 && count(mob, s -> s.is(Items.FURNACE)) == 0 && make(mob, o -> o.is(Items.FURNACE), "furnace")) return true;
-        return wantsTools && false;
+        if (count(mob, s -> s.is(Items.COBBLESTONE)) >= 8 && count(mob, s -> s.is(Items.FURNACE)) == 0 && run(mob, o -> o.is(Items.FURNACE), "furnace")) return true;
+        return false;
     }
 
-    /** Procura uma receita (de 2x2 ou 3x3) cujo resultado passe no filtro e que o estoque consiga pagar. */
-    private static boolean make(ParasitePlayerEntity mob, Predicate<ItemStack> result, String achievement) {
-        List<CraftingRecipe> all = mob.level().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING);
+    private static Match find(ParasitePlayerEntity mob, Predicate<ItemStack> result) {
         NonNullList<ItemStack> stash = mob.getStash();
-        for (CraftingRecipe r : all) {
+        for (CraftingRecipe r : mob.level().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             if (!(r instanceof ShapedRecipe) && !(r instanceof ShapelessRecipe)) continue;
             ItemStack out = r.getResultItem(mob.level().registryAccess());
             if (out.isEmpty() || !result.test(out)) continue;
             int[] used = new int[stash.size()];
             boolean ok = true;
+            int n = 0;
             for (Ingredient ing : r.getIngredients()) {
                 if (ing.isEmpty()) continue;
+                n++;
                 boolean found = false;
                 for (int i = 0; i < stash.size(); i++) {
                     if (stash.get(i).getCount() - used[i] > 0 && ing.test(stash.get(i))) { used[i]++; found = true; break; }
@@ -134,15 +139,115 @@ public final class AutoSkills {
                 if (!found) { ok = false; break; }
             }
             if (!ok) continue;
-            for (int i = 0; i < used.length; i++) if (used[i] > 0) stash.get(i).shrink(used[i]);
-            for (int i = 0; i < stash.size(); i++) if (stash.get(i).isEmpty()) stash.set(i, ItemStack.EMPTY);
-            mob.addToStash(out.copy());
-            if (achievement != null) mob.sayToOwner("Fabriquei " + out.getHoverName().getString() + ".");
-            mob.award("craft", "Mão na massa");
-            if (achievement != null && achievement.equals("furnace")) mob.award("furnace", "Hora de esquentar");
-            return true;
+            boolean table = r instanceof ShapedRecipe sr ? (sr.getWidth() > 2 || sr.getHeight() > 2) : n > 4;
+            return new Match(r, used, table, out.copy());
+        }
+        return null;
+    }
+
+    private static BlockPos findTable(ParasitePlayerEntity mob, int radius) {
+        BlockPos o = mob.blockPosition();
+        BlockPos best = null;
+        double bd = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-radius, -4, -radius), o.offset(radius, 4, radius))) {
+            if (!mob.level().hasChunkAt(p) || !mob.level().getBlockState(p).is(Blocks.CRAFTING_TABLE)) continue;
+            double d = p.distSqr(o);
+            if (d < bd) { bd = d; best = p.immutable(); }
+        }
+        return best;
+    }
+
+    /** Tenta fabricar: sem mesa só receitas 2x2; com mesa por perto usa; se a mesa está longe, vai até ela. */
+    private static boolean run(ParasitePlayerEntity mob, Predicate<ItemStack> result, String achievement) {
+        Match m = find(mob, result);
+        if (m == null) return false;
+        if (m.table) {
+            BlockPos near = findTable(mob, 3);
+            if (near == null) {
+                BlockPos far = findTable(mob, 18);
+                if (far != null) {
+                    mob.startErrand(far, 3.0D, () -> craft(mob));
+                    return true;
+                }
+                if (count(mob, s -> s.is(Items.CRAFTING_TABLE)) > 0 && placeTable(mob)) return true;
+                if (count(mob, s -> s.is(ItemTags.PLANKS)) >= 4 && find(mob, o -> o.is(Items.CRAFTING_TABLE)) != null && consume(mob, find(mob, o -> o.is(Items.CRAFTING_TABLE)), null)) return true;
+                mob.complainOnce("Preciso de uma mesa de trabalho para fabricar " + m.out.getHoverName().getString() + ".");
+                return false;
+            }
+            Vec3 c = Vec3.atCenterOf(near);
+            mob.getLookControl().setLookAt(c.x, c.y, c.z);
+            mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+        return consume(mob, m, achievement);
+    }
+
+    private static boolean consume(ParasitePlayerEntity mob, Match m, String achievement) {
+        if (m == null) return false;
+        NonNullList<ItemStack> stash = mob.getStash();
+        for (int i = 0; i < m.used.length; i++) if (m.used[i] > 0) stash.get(i).shrink(m.used[i]);
+        for (int i = 0; i < stash.size(); i++) if (stash.get(i).isEmpty()) stash.set(i, ItemStack.EMPTY);
+        mob.addToStash(m.out.copy());
+        if (achievement != null) mob.sayToOwner("Fabriquei " + m.out.getHoverName().getString() + ".");
+        mob.award("craft", "Mão na massa");
+        if ("furnace".equals(achievement)) mob.award("furnace", "Hora de esquentar");
+        return true;
+    }
+
+    private static boolean placeTable(ParasitePlayerEntity mob) {
+        BlockPos o = mob.blockPosition();
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+            if (Math.abs(dx) < 2 && Math.abs(dz) < 2) continue;
+            BlockPos p = o.offset(dx, 0, dz);
+            if (mob.level().getBlockState(p).isAir() && mob.level().getBlockState(p.below()).canOcclude()) {
+                for (ItemStack s : mob.getStash()) {
+                    if (s.is(Items.CRAFTING_TABLE)) {
+                        s.shrink(1);
+                        mob.level().setBlock(p, Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
+                        mob.sayToOwner("Coloquei uma mesa de trabalho.");
+                        mob.award("table", "Mesa montada");
+                        return true;
+                    }
+                }
+            }
         }
         return false;
+    }
+
+    // ---- pegar equipamento caído no chão (só o que melhora o que ele veste) ----
+    private static boolean upgrade(ParasitePlayerEntity mob, ItemStack s) {
+        if (s.getItem() instanceof ArmorItem a && a.getEquipmentSlot().getType() == EquipmentSlot.Type.ARMOR) {
+            ItemStack cur = mob.getItemBySlot(a.getEquipmentSlot());
+            return cur.isEmpty() || (cur.getItem() instanceof ArmorItem c && c.getDefense() < a.getDefense());
+        }
+        if (s.getItem() instanceof SwordItem sw) {
+            ItemStack cur = mob.getMainHandItem();
+            return cur.isEmpty() || (cur.getItem() instanceof SwordItem c && c.getDamage() < sw.getDamage());
+        }
+        return false;
+    }
+
+    private static boolean loot(ParasitePlayerEntity mob) {
+        List<net.minecraft.world.entity.item.ItemEntity> items = mob.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                mob.getBoundingBox().inflate(16.0D), e -> e.isAlive() && !e.hasPickUpDelay() && upgrade(mob, e.getItem()));
+        if (items.isEmpty()) return false;
+        net.minecraft.world.entity.item.ItemEntity item = items.stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(mob))).get();
+        mob.startErrand(item.blockPosition(), 1.8D, () -> {
+            if (item.isAlive() && upgrade(mob, item.getItem())) {
+                mob.addToStash(item.getItem().copy());
+                item.discard();
+                equip(mob);
+            }
+        });
+        return true;
+    }
+
+    /** Conquistas ligadas ao que ele carrega (ferro, diamante, ouro). */
+    public static void achievements(ParasitePlayerEntity mob) {
+        for (ItemStack s : mob.getStash()) {
+            if (s.is(Items.IRON_INGOT) || s.is(Items.RAW_IRON) || s.is(Items.IRON_ORE) || s.is(Items.DEEPSLATE_IRON_ORE)) mob.award("iron", "Adquirir ferro");
+            else if (s.is(Items.DIAMOND)) mob.award("diamond", "Diamantes!");
+            else if (s.is(Items.GOLD_INGOT) || s.is(Items.RAW_GOLD)) mob.award("gold", "Brilho de ouro");
+        }
     }
 
     // ---- fundir ferro em fornalha por perto e recolher os lingotes ----
@@ -211,7 +316,7 @@ public final class AutoSkills {
 
     // ---- buscar materiais sozinho quando falta equipamento ----
     private static void autoCollect(ParasitePlayerEntity mob, int idleCycles) {
-        if (idleCycles < 24 || mob.getAutoCooldown() > 0) return; // ~2 min livre
+        if (idleCycles < 60 || mob.getAutoCooldown() > 0) return; // ~2 min livre
         boolean lacks = mob.getMainHandItem().isEmpty() || !(mob.getMainHandItem().getItem() instanceof SwordItem);
         for (EquipmentSlot s : ARMOR_SLOTS) if (mob.getItemBySlot(s).isEmpty()) lacks = true;
         if (!lacks) return;

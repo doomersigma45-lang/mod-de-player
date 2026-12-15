@@ -225,6 +225,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
         goalSelector.addGoal(4, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new DeliverItemsGoal(this));
         goalSelector.addGoal(2, new CollectBlocksGoal(this));
+        goalSelector.addGoal(2, new ErrandGoal(this));
         goalSelector.addGoal(2, new TameAnimalsGoal(this));
         goalSelector.addGoal(2, new HuntFoodGoal(this));
         goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.05D, 5.0F, 2.0F, false));
@@ -262,12 +263,13 @@ public class ParasitePlayerEntity extends TamableAnimal {
             tickTiredness();
             tickFurnaceWatch();
             if (tickCount % 20 == 9) tickPets();
+            if (tickCount % 40 == 5 && !isTerrorMode()) AutoSkills.achievements(this);
             if (autoCooldown > 0 && tickCount % 20 == 0) autoCooldown = Math.max(0, autoCooldown - 20);
             if (autoCollect && level().getGameTime() > autoCollectUntil) stopAuto();
-            if (tickCount % 100 == 21 && getOwner() instanceof Player) {
+            if (tickCount % 40 == 21 && getOwner() instanceof Player && errandPos == null) {
                 boolean free = collectMode == COLLECT_NONE && !tameMode && !foodMode && !autoTame && getTarget() == null && !resting
                         && !isOrderedToSit() && !isTerrorMode() && !deliverPending;
-                idleCycles = free ? idleCycles + 1 : 0;
+                idleCycles = free ? idleCycles + 1 : 0; // (um ciclo a cada 2 s)
                 if (free) AutoSkills.cycle(this, idleCycles);
             }
         }
@@ -376,6 +378,27 @@ public class ParasitePlayerEntity extends TamableAnimal {
     }
 
     public boolean isTameMode() { return tameMode; }
+    // "recados": ir até um ponto (mesa de trabalho, item no chão) e fazer algo ao chegar
+    private BlockPos errandPos;
+    private double errandReach;
+    private Runnable errandAction;
+    private int errandTicks;
+    private long lastComplaint;
+    public void startErrand(BlockPos pos, double reach, Runnable action) { errandPos = pos; errandReach = reach; errandAction = action; errandTicks = 0; }
+    public BlockPos getErrandPos() { return errandPos; }
+    public double getErrandReach() { return errandReach; }
+    public int bumpErrand() { return ++errandTicks; }
+    public void finishErrand(boolean run) {
+        Runnable a = errandAction;
+        errandPos = null; errandAction = null; errandTicks = 0;
+        if (run && a != null) a.run();
+    }
+    /** Fala uma reclamação no máximo a cada 2 minutos. */
+    public void complainOnce(String line) {
+        if (level().getGameTime() - lastComplaint < 2400L) return;
+        lastComplaint = level().getGameTime();
+        sayToOwner(line);
+    }
     private int tamedCount;
     public int noteTamed() { return ++tamedCount; }
     public boolean wantsToTame() { return tameMode || autoTame; }
