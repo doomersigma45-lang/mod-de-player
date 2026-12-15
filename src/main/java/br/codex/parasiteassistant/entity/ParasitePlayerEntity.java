@@ -76,7 +76,7 @@ import java.util.UUID;
 public class ParasitePlayerEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(ParasitePlayerEntity.class, EntityDataSerializers.INT);
     private static final int TERROR_THRESHOLD = -30;
-    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3, ACTION_INVENTORY = 4, ACTION_REST = 5, ACTION_TALK = 6;
+    public static final int ACTION_GIVE_ITEM = 0, ACTION_COLLECT = 1, ACTION_BUILD = 2, ACTION_SIT = 3, ACTION_INVENTORY = 4, ACTION_REST = 5, ACTION_TALK = 6, ACTION_TAME = 7, ACTION_FOOD = 8;
 
     /** Perguntas do menu "Conversar" (índice = param) e as respostas do assistente. */
     public static final String[] QUESTIONS = {
@@ -97,8 +97,11 @@ public class ParasitePlayerEntity extends TamableAnimal {
             "Eles machucam os aldeões, e isso me irrita.",
             "O vendedor ambulante, gosto das roupas dele."
     };
-    public static final int COLLECT_NONE = 0, COLLECT_ORES = 1, COLLECT_WOOD = 2;
+    public static final int COLLECT_NONE = 0, COLLECT_ORES = 1, COLLECT_WOOD = 2, COLLECT_SEEK = 3;
     private int collectMode = COLLECT_NONE;
+    private boolean tameMode, foodMode;
+    private int foodKills;
+    private BlockPos furnaceWatch;
     private boolean deliverPending;
     private boolean resting;
     private final ParasiteCombat combat = new ParasiteCombat(this);
@@ -219,6 +222,8 @@ public class ParasitePlayerEntity extends TamableAnimal {
         goalSelector.addGoal(4, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new DeliverItemsGoal(this));
         goalSelector.addGoal(2, new CollectBlocksGoal(this));
+        goalSelector.addGoal(2, new TameAnimalsGoal(this));
+        goalSelector.addGoal(2, new HuntFoodGoal(this));
         goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.05D, 5.0F, 2.0F, false));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -252,6 +257,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (tickCount % 100 == 7 && getOwner() instanceof ServerPlayer snapshotOwner) syncWithOwner(snapshotOwner);
             if (tickCount % 20 == 3) provokeRaiders();
             tickTiredness();
+            tickFurnaceWatch();
         }
         if (!level().isClientSide && isTerrorMode() && tickCount % 100 == 0) {
             level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT,
@@ -307,10 +313,24 @@ public class ParasitePlayerEntity extends TamableAnimal {
         switch (action) {
             case ACTION_GIVE_ITEM -> giveRandomItem(player);
             case ACTION_COLLECT -> {
-                if (param == 2) { stopCollecting("Parei de coletar."); return; }
-                collectMode = param == 0 ? COLLECT_ORES : COLLECT_WOOD;
+                if (param == 2) { stopCollecting("Parei o que estava fazendo."); return; }
+                tameMode = false; foodMode = false;
+                collectMode = param == 0 ? COLLECT_ORES : param == 3 ? COLLECT_SEEK : COLLECT_WOOD;
                 setOrderedToSit(false);
-                sayToOwner(param == 0 ? "Vou coletar minérios por perto." : "Vou coletar madeira por perto.");
+                sayToOwner(param == 0 ? "Vou coletar minérios por perto." : param == 3
+                        ? "Estou vendo diamante, ferro e ouro através das paredes. Vou cavar até eles." : "Vou coletar madeira por perto.");
+            }
+            case ACTION_TAME -> {
+                collectMode = COLLECT_NONE; foodMode = false;
+                tameMode = true;
+                setOrderedToSit(false);
+                sayToOwner("Vou domesticar lobos, gatos e cavalos por aqui.");
+            }
+            case ACTION_FOOD -> {
+                collectMode = COLLECT_NONE; tameMode = false;
+                foodMode = true; foodKills = 0;
+                setOrderedToSit(false);
+                sayToOwner("Vou caçar galinhas, porcos, vacas e ovelhas e assar a carne se houver uma fornalha.");
             }
             case ACTION_BUILD -> buildHouseForOwner(param);
             case ACTION_INVENTORY -> openInventory(player);
@@ -327,8 +347,26 @@ public class ParasitePlayerEntity extends TamableAnimal {
         }
     }
 
+    public boolean isTameMode() { return tameMode; }
+    public boolean isFoodMode() { return foodMode; }
+    public int getFoodKills() { return foodKills; }
+    public void addFoodKill() { foodKills++; }
+    public void watchFurnace(BlockPos pos) { furnaceWatch = pos; }
+
+    /** Avisa quando a comida colocada na fornalha ficou pronta. */
+    private void tickFurnaceWatch() {
+        if (furnaceWatch == null || tickCount % 100 != 11) return;
+        if (!(level().getBlockEntity(furnaceWatch) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity f)) { furnaceWatch = null; return; }
+        if (f.getItem(0).isEmpty() && !f.getItem(2).isEmpty()) {
+            sayToOwner("A comida da fornalha em " + furnaceWatch.getX() + ", " + furnaceWatch.getY() + ", " + furnaceWatch.getZ() + " ficou pronta!");
+            furnaceWatch = null;
+        }
+    }
+
     public void stopCollecting(String message) {
         collectMode = COLLECT_NONE;
+        tameMode = false;
+        foodMode = false;
         sayToOwner(message);
         requestDelivery();
     }
@@ -537,7 +575,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
         return true;
     }
 
-    private void addToStash(ItemStack incoming) {
+    public void addToStash(ItemStack incoming) {
         ItemStack rest = insertIntoStash(incoming);
         if (!rest.isEmpty()) spawnAtLocation(rest);
         if (stashFull() && !deliverPending) requestDelivery();

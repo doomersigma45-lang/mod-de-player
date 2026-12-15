@@ -62,7 +62,7 @@ class GameplayEvents {
 
     /** O assistente aparece assim que o jogador entra no mundo (e só nesse momento, não ao renascer). */
     @SubscribeEvent static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) ensureAssistant(player);
+        if (event.getEntity() instanceof ServerPlayer player) { ensureAssistant(player); AssistantLife.afterLogin(player); }
     }
 
     /**

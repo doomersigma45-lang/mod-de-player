@@ -51,7 +51,7 @@ public class ParasiteMenuScreen extends Screen {
                     send(ParasitePlayerEntity.ACTION_GIVE_ITEM, 0);
                     onClose();
                 });
-                add("2. Coletar", 1, b -> go(Page.COLLECT));
+                add("2. Coletar / atividades", 1, b -> go(Page.COLLECT));
                 add("3. Construir casa", 2, b -> go(Page.HOUSE));
                 add("Inventário (armas, armaduras)", 3, b -> { send(ParasitePlayerEntity.ACTION_INVENTORY, 0); onClose(); });
                 add("Conversar", 4, b -> go(Page.TALK));
@@ -62,8 +62,11 @@ public class ParasiteMenuScreen extends Screen {
             case COLLECT -> {
                 add("Coletar minérios", 0, b -> { send(ParasitePlayerEntity.ACTION_COLLECT, 0); onClose(); });
                 add("Coletar madeira", 1, b -> { send(ParasitePlayerEntity.ACTION_COLLECT, 1); onClose(); });
-                add("Parar de coletar", 2, b -> { send(ParasitePlayerEntity.ACTION_COLLECT, 2); onClose(); });
-                add("Voltar", 3, b -> go(Page.MAIN));
+                add("Minerar diamante, ferro e ouro (vê através dos blocos)", 2, b -> { send(ParasitePlayerEntity.ACTION_COLLECT, 3); onClose(); });
+                add("Domesticar animais (lobos, gatos, cavalos)", 3, b -> { send(ParasitePlayerEntity.ACTION_TAME, 0); onClose(); });
+                add("Conseguir comida (caçar e assar)", 4, b -> { send(ParasitePlayerEntity.ACTION_FOOD, 0); onClose(); });
+                add("Parar tudo", 5, b -> { send(ParasitePlayerEntity.ACTION_COLLECT, 2); onClose(); });
+                add("Voltar", 6, b -> go(Page.MAIN));
             }
             case TALK -> {
                 for (int i = 0; i < ParasitePlayerEntity.QUESTIONS.length; i++) {

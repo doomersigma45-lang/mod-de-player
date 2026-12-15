@@ -40,6 +40,7 @@ public class CollectBlocksGoal extends Goal {
         return switch (mob.getCollectMode()) {
             case ParasitePlayerEntity.COLLECT_ORES -> state.is(Tags.Blocks.ORES);
             case ParasitePlayerEntity.COLLECT_WOOD -> state.is(BlockTags.LOGS);
+            case ParasitePlayerEntity.COLLECT_SEEK -> state.is(Tags.Blocks.ORES_DIAMOND) || state.is(Tags.Blocks.ORES_IRON) || state.is(Tags.Blocks.ORES_GOLD);
             default -> false;
         };
     }
@@ -87,6 +88,7 @@ public class CollectBlocksGoal extends Goal {
 
     @Override public void tick() {
         if (target == null) return;
+        if (mob.getCollectMode() == ParasitePlayerEntity.COLLECT_SEEK) { tickSeek(); return; }
         Vec3 center = Vec3.atCenterOf(target);
         mob.getLookControl().setLookAt(center.x, center.y, center.z);
         double dist = mob.getEyePosition().distanceTo(center);
@@ -113,13 +115,72 @@ public class CollectBlocksGoal extends Goal {
         }
     }
 
+    private BlockPos digging;
+    private int digTicks, digNeeded, pushTicks;
+    private long lastAnnounce;
+
+    private boolean nearLava(BlockPos p) {
+        for (Direction d : Direction.values()) if (mob.level().getFluidState(p.relative(d)).is(net.minecraft.tags.FluidTags.LAVA)) return true;
+        return false;
+    }
+
+    /** Vê o minério através dos blocos: vai até ele e cava o que estiver no caminho (só o necessário). */
+    private void tickSeek() {
+        Level level = mob.level();
+        Vec3 center = Vec3.atCenterOf(target);
+        Vec3 eye = mob.getEyePosition();
+        mob.getLookControl().setLookAt(center.x, center.y, center.z);
+        if (nearLava(target)) { ignored.add(target.asLong()); target = null; return; }
+        if (lastAnnounce + 300 < level.getGameTime()) {
+            lastAnnounce = level.getGameTime();
+            mob.sayToOwner("Vejo " + level.getBlockState(target).getBlock().getName().getString() + " a " + (int) eye.distanceTo(center) + " blocos. Vou buscar.");
+        }
+        net.minecraft.world.phys.BlockHitResult hit = level.clip(new net.minecraft.world.level.ClipContext(eye, center,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, mob));
+        BlockPos hitPos = hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? target : hit.getBlockPos();
+        boolean clear = hitPos.equals(target);
+        double dist = eye.distanceTo(center);
+        if (clear && dist <= 4.5D) { // minério à vista e ao alcance: quebra
+            mob.getNavigation().stop();
+            if (++mineTicks % 6 == 0) mob.swing(InteractionHand.MAIN_HAND);
+            if (mineTicks >= mineNeeded) { mob.breakAndCollect(target); target = null; digging = null; }
+            return;
+        }
+        if (pushTicks > 0) { // depois de abrir um bloco, avança para dentro do túnel
+            pushTicks--;
+            mob.getMoveControl().setWantedPosition(center.x, Math.min(center.y, mob.getY() + 1.0D), center.z, 1.0D);
+        }
+        if (!clear && stuckTicks > 15 && Vec3.atCenterOf(hitPos).distanceTo(eye) <= 4.5D) { // bloqueado: cava só o bloco do caminho
+            BlockState bs = level.getBlockState(hitPos);
+            if (bs.getDestroySpeed(level, hitPos) < 0.0F || nearLava(hitPos)) { ignored.add(target.asLong()); target = null; return; }
+            if (!hitPos.equals(digging)) { digging = hitPos; digTicks = 0; digNeeded = (int) Mth.clamp(bs.getDestroySpeed(level, hitPos) * 8.0F, 8.0F, 60.0F); }
+            mob.getNavigation().stop();
+            if (++digTicks % 6 == 0) mob.swing(InteractionHand.MAIN_HAND);
+            if (digTicks >= digNeeded) {
+                level.destroyBlock(hitPos, false, mob);
+                digging = null;
+                pushTicks = 20;
+                stuckTicks = 0;
+                bestDist = Double.MAX_VALUE;
+            }
+            return;
+        }
+        if (--repath <= 0) {
+            repath = 10;
+            mob.getNavigation().moveTo(center.x, target.getY(), center.z, 1.1D);
+        }
+        if (dist < bestDist - 0.25D) { bestDist = dist; stuckTicks = 0; }
+        else if (++stuckTicks > 400) { ignored.add(target.asLong()); target = null; }
+    }
+
     private BlockPos findTarget() {
         Level level = mob.level();
         BlockPos origin = mob.blockPosition();
         Vec3 owner = mob.getOwner().position();
-        int radius = 14;
-        int up = mob.getCollectMode() == ParasitePlayerEntity.COLLECT_WOOD ? 10 : 6;
-        int down = 6;
+        boolean seek = mob.getCollectMode() == ParasitePlayerEntity.COLLECT_SEEK;
+        int radius = seek ? 20 : 14;
+        int up = seek ? 8 : mob.getCollectMode() == ParasitePlayerEntity.COLLECT_WOOD ? 10 : 6;
+        int down = seek ? 30 : 6;
         BlockPos best = null;
         double bestCost = Double.MAX_VALUE;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -128,9 +189,10 @@ public class CollectBlocksGoal extends Goal {
                 pos.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
                 if (!level.hasChunkAt(pos) || ignored.contains(pos.asLong())) continue;
                 if (!matches(level.getBlockState(pos))) continue;
-                if (Vec3.atCenterOf(pos).distanceToSqr(owner) > OWNER_RADIUS_SQR) continue;
+                if (Vec3.atCenterOf(pos).distanceToSqr(owner) > (seek ? 40.0D * 40.0D : OWNER_RADIUS_SQR)) continue;
                 double cost = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (mob.getCollectMode() == ParasitePlayerEntity.COLLECT_WOOD) cost += Math.max(0, dy) * 1.5D;
+                else if (seek) cost += Math.max(0, dy) * 1.5D;
                 else if (!exposed(level, pos)) cost += 5.0D;
                 if (cost < bestCost) { bestCost = cost; best = pos.immutable(); }
             }
