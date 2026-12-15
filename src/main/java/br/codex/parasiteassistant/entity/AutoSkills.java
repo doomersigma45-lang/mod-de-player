@@ -46,7 +46,6 @@ public final class AutoSkills {
     /** Chamado a cada 5 s quando o assistente está livre (sem atividade, sem alvo, sem terror). */
     public static void cycle(ParasitePlayerEntity mob, int idleCycles) {
         achievements(mob);
-        if (loot(mob)) return;
         equip(mob);
         smelt(mob);
         craft(mob);
@@ -226,19 +225,30 @@ public final class AutoSkills {
         return false;
     }
 
-    private static boolean loot(ParasitePlayerEntity mob) {
-        List<net.minecraft.world.entity.item.ItemEntity> items = mob.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                mob.getBoundingBox().inflate(16.0D), e -> e.isAlive() && !e.hasPickUpDelay() && upgrade(mob, e.getItem()));
-        if (items.isEmpty()) return false;
-        net.minecraft.world.entity.item.ItemEntity item = items.stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(mob))).get();
-        mob.startErrand(item.blockPosition(), 1.8D, () -> {
+    /** Chamado a cada 1 s (fora de combate/terror): pega do chão armadura e arma melhores e equipa na hora. */
+    public static void lootCheck(ParasitePlayerEntity mob) {
+        List<net.minecraft.world.entity.item.ItemEntity> all = mob.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                mob.getBoundingBox().inflate(16.0D), e -> e.isAlive() && (e.getItem().getItem() instanceof ArmorItem || e.getItem().getItem() instanceof SwordItem));
+        if (all.isEmpty()) return;
+        net.minecraft.world.entity.item.ItemEntity best = null;
+        for (net.minecraft.world.entity.item.ItemEntity e : all) {
+            if (upgrade(mob, e.getItem())) { if (best == null || e.distanceToSqr(mob) < best.distanceToSqr(mob)) best = e; }
+            else if (e.distanceToSqr(mob) < 36.0D && e.getItem().getItem() instanceof ArmorItem a && a.getEquipmentSlot().getType() == EquipmentSlot.Type.ARMOR) {
+                mob.complainOnce("Não preciso de " + e.getItem().getHoverName().getString() + ": já uso algo igual ou melhor nesse lugar.");
+            }
+        }
+        if (best == null || best.hasPickUpDelay()) return;
+        final net.minecraft.world.entity.item.ItemEntity item = best;
+        Runnable take = () -> {
             if (item.isAlive() && upgrade(mob, item.getItem())) {
                 mob.addToStash(item.getItem().copy());
                 item.discard();
+                mob.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 equip(mob);
             }
-        });
-        return true;
+        };
+        if (item.distanceToSqr(mob) <= 2.5D * 2.5D) take.run();
+        else mob.startErrand(item.blockPosition(), 1.8D, take);
     }
 
     /** Conquistas ligadas ao que ele carrega (ferro, diamante, ouro). */

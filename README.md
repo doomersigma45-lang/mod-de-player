@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.39.1.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.39.2.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -200,3 +200,6 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 - Ele usa a mesa de trabalho: vai até ela para receitas 3x3, coloca uma se tiver uma no estoque, ou faz uma com 4 tábuas; reclama se não tiver mesa.
 - Pega do chão armaduras e espadas que melhorem o que ele veste e equipa na hora.
 - Checa o que fazer a cada 2 s (antes 5 s).
+
+### 0.39.2
+- Pegar equipamento do chão agora é checado a cada 1 s e não depende de o assistente estar "livre" (só de estar sem alvo, fora do terror e em pé). Pega na hora se estiver a até 2,5 blocos; se o item não for melhor que o que ele veste, ele avisa.

@@ -264,6 +264,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
             tickFurnaceWatch();
             if (tickCount % 20 == 9) tickPets();
             if (tickCount % 40 == 5 && !isTerrorMode()) AutoSkills.achievements(this);
+            if (tickCount % 20 == 13 && !isTerrorMode() && getTarget() == null && errandPos == null && !isOrderedToSit() && !deliverPending) AutoSkills.lootCheck(this);
             if (autoCooldown > 0 && tickCount % 20 == 0) autoCooldown = Math.max(0, autoCooldown - 20);
             if (autoCollect && level().getGameTime() > autoCollectUntil) stopAuto();
             if (tickCount % 40 == 21 && getOwner() instanceof Player && errandPos == null) {
