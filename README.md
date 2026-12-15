@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.38.0.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.38.1.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -175,3 +175,6 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 - Domesticar (menu: Coletar / atividades): lobos, gatos e cavalos selvagens ficam seus; se você matar um animal que ele domesticou, ele perde 30 de humor.
 - Conseguir comida: caça até 6 galinhas, porcos, vacas e ovelhas (deixa pelo menos 2 de cada por perto), coloca a carne em fornalha/defumador próximo (com combustível, se tiver) e avisa quando coloca e quando fica pronta.
 - Minerar (visão): vê diamante, ferro e ouro através dos blocos até 20 blocos, avisa e cava só o necessário até chegar neles.
+
+### 0.38.1
+- O parasite_player usa a própria skin (rosto) na lista de jogadores (TAB).
