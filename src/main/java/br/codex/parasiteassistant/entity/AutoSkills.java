@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.BlastFurnaceBlockEntity;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
-import net.minecraft.world.NonNullList;
+import net.minecraft.core.NonNullList;
 import net.minecraft.tags.ItemTags;
 import net.minecraftforge.common.ForgeHooks;
 
