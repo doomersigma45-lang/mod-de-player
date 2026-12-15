@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Re-Avaritia (modid "avaritia") é neutralizado quando o terror está ativo: itens e blocos não fazem nada,
+ * Re-Avaritia (modid "avaritia") é neutralizado sempre (com ou sem modo terror): itens e blocos não fazem nada,
  * a espada não causa dano e a armadura vira uma maldição. Funciona só por id de registro, sem depender do outro mod.
  */
 @Mod.EventBusSubscriber(modid = ParasiteAssistant.MODID)
@@ -58,7 +58,7 @@ public final class AvaritiaEvents {
     }
 
     private static boolean terror(Level l) {
-        return l instanceof ServerLevel sl && StalkerWorld.get(sl).isTransformed();
+        return l instanceof ServerLevel; // sempre ativo, mesmo sem o modo terror
     }
 
     private static boolean holdsAv(LivingEntity e) { return av(e.getMainHandItem()) || av(e.getOffhandItem()); }
