@@ -262,6 +262,7 @@ public class ParasitePlayerEntity extends TamableAnimal {
             if (tickCount % 20 == 3) provokeRaiders();
             tickTiredness();
             tickFurnaceWatch();
+            tickSwim();
             if (tickCount % 20 == 9) tickPets();
             if (tickCount % 40 == 5 && !isTerrorMode()) AutoSkills.achievements(this);
             if (tickCount % 20 == 13 && !isTerrorMode() && getTarget() == null && errandPos == null && !isOrderedToSit() && !deliverPending) AutoSkills.lootCheck(this);
@@ -405,6 +406,54 @@ public class ParasitePlayerEntity extends TamableAnimal {
         lastComplaint = level().getGameTime();
         sayToOwner(line);
     }
+    // ---- nado: mais rápido que um golfinho; quem está perto ganha Graça do Golfinho II enquanto ele nada ----
+    private static final double SWIM_SPEED = 0.7D;
+    private boolean swimmingNow;
+
+    public boolean isSwimmingNow() { return swimmingNow; }
+
+    @Override public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
+        return pose == net.minecraft.world.entity.Pose.SWIMMING ? net.minecraft.world.entity.EntityDimensions.scalable(0.6F, 0.6F) : super.getDimensions(pose);
+    }
+
+    private void tickSwim() {
+        net.minecraft.world.phys.Vec3 goal = null;
+        if (isInWater()) {
+            LivingEntity t = getTarget();
+            LivingEntity owner = getOwner();
+            if (t != null && t.isAlive() && t.isInWater()) goal = t.position().add(0.0D, t.getBbHeight() * 0.5D, 0.0D);
+            else if (owner != null && owner.isInWater() && !isOrderedToSit() && distanceToSqr(owner) > 9.0D) goal = owner.position().add(0.0D, 0.5D, 0.0D);
+            else if (!getNavigation().isDone() && getNavigation().getPath() != null) goal = net.minecraft.world.phys.Vec3.atBottomCenterOf(getNavigation().getPath().getNextNodePos());
+        }
+        if (goal == null) {
+            if (swimmingNow) {
+                swimmingNow = false;
+                setSwimming(false);
+                if (getPose() == net.minecraft.world.entity.Pose.SWIMMING) setPose(net.minecraft.world.entity.Pose.STANDING);
+            }
+            return;
+        }
+        net.minecraft.world.phys.Vec3 dir = goal.subtract(position());
+        double len = dir.length();
+        if (len < 0.4D) return;
+        dir = dir.scale(1.0D / len);
+        setDeltaMovement(dir.scale(Math.min(SWIM_SPEED, 0.25D + len * 0.5D)));
+        float yaw = (float) (net.minecraft.util.Mth.atan2(dir.z, dir.x) * 57.29577951308232D) - 90.0F;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        setXRot((float) -(Math.asin(dir.y) * 57.29577951308232D));
+        swimmingNow = true;
+        setSwimming(true);
+        setPose(net.minecraft.world.entity.Pose.SWIMMING);
+        fallDistance = 0.0F;
+        if (!isTerrorMode() && tickCount % 10 == 0) {
+            for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(12.0D), pl -> pl.isAlive() && !pl.isSpectator())) {
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DOLPHINS_GRACE, 30, 1, true, false));
+            }
+        }
+    }
+
     private int tamedCount;
     public int noteTamed() { return ++tamedCount; }
     public boolean wantsToTame() { return tameMode || autoTame; }

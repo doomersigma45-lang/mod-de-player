@@ -82,6 +82,17 @@ public class ClientSetup {
         private static final ResourceLocation NETHERITE_TEXTURE = new ResourceLocation(ParasiteAssistant.MODID, "textures/entity/parasite_player_netherite.png");
         @Override public ResourceLocation getTextureLocation(ParasitePlayerEntity entity) { return entity.isNetherite() ? NETHERITE_TEXTURE : TEXTURE; }
 
+        /** Inclina o corpo ao nadar, como o jogador faz. */
+        @Override protected void setupRotations(ParasitePlayerEntity entity, com.mojang.blaze3d.vertex.PoseStack pose, float bob, float yBodyRot, float partialTick) {
+            super.setupRotations(entity, pose, bob, yBodyRot, partialTick);
+            float swim = entity.getSwimAmount(partialTick);
+            if (swim > 0.0F) {
+                float target = entity.isInWater() ? -90.0F - entity.getXRot() : -90.0F;
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(net.minecraft.util.Mth.lerp(swim, 0.0F, target)));
+                if (entity.isVisuallySwimming()) pose.translate(0.0F, -1.0F, 0.3F);
+            }
+        }
+
     }
 
     /** Mostra um dente-de-leão na mão direita quando ele oferece uma flor. */

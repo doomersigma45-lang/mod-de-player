@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.39.2.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.40.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -204,3 +204,7 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 ### 0.39.2
 - Pegar equipamento do chão agora é checado a cada 1 s e não depende de o assistente estar "livre" (só de estar sem alvo, fora do terror e em pé). Pega na hora se estiver a até 2,5 blocos; se o item não for melhor que o que ele veste, ele avisa.
 - Ao ver armadura ou espada melhor caída, ele avisa e vai correndo pegar.
+
+### 0.40.0
+- O assistente nada de verdade: usa a pose e a animação de nado do jogador (corpo inclinado, braços e pernas nadando), mergulha atrás do alvo/dono e nada em ~14 blocos/s (mais rápido que um golfinho).
+- Enquanto ele nada, jogadores a até 12 blocos ganham Graça do Golfinho II (só durante o nado, fora do modo terror).
