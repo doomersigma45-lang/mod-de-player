@@ -56,10 +56,10 @@ public class ClientCorruption {
         refresh();
     }
 
-    /** A corrupção só vale no overworld: nas outras dimensões o passo efetivo é 0. */
+    /** A corrupção vale no overworld, nether e end: nas outras dimensões o passo efetivo é 0. */
     private static void refresh() {
         Minecraft mc = Minecraft.getInstance();
-        int eff = mc.level != null && mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD ? rawStep : 0;
+        int eff = mc.level != null && br.codex.parasiteassistant.CorruptionEvents.affects(mc.level) ? rawStep : 0;
         if (eff == step) return;
         step = eff;
         applyAtlas(mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS));
@@ -67,6 +67,15 @@ public class ClientCorruption {
 
     private static boolean immune(String path) {
         return path.contains("iron") || path.contains("diamond") || path.contains("netherite");
+    }
+
+    private static int invert(int p, float t) {
+        int a = (p >>> 24) & 255;
+        int r = p & 255, g = (p >> 8) & 255, b = (p >> 16) & 255;
+        r = (int) (r + (255 - 2 * r) * t);
+        g = (int) (g + (255 - 2 * g) * t);
+        b = (int) (b + (255 - 2 * b) * t);
+        return (a << 24) | (b << 16) | (g << 8) | r;
     }
 
     private static int shade(int p, float level, float thr) {
@@ -125,6 +134,8 @@ public class ClientCorruption {
                 String path = loc.getPath();
                 if (!(path.startsWith("block/") || path.startsWith("item/"))) continue;
                 boolean immune = immune(path);
+                boolean block = path.startsWith("block/");
+                float inv = block && !immune ? Math.min(1.0F, level * 4.0F) : 0.0F;
                 int[] gold = golden ? goldenPixels(path) : null;
                 TextureAtlasSprite sprite = atlas.getSprite(loc);
                 SpriteContents contents = sprite.contents();
@@ -151,6 +162,7 @@ public class ClientCorruption {
                     for (int y = 0; y < h; y++)
                         for (int x = 0; x < w; x++) {
                             int p = useGold ? gold[((y << i) & 15) * 16 + ((x << i) & 15)] : orig[i][y * w + x];
+                            if (inv > 0) p = invert(p, inv);
                             img.setPixelRGBA(x, y, level <= 0 || immune ? p : shade(p, level, thr));
                         }
                     img.upload(i, sprite.getX() >> i, sprite.getY() >> i, 0, 0, w, h, false, false, false, false);
@@ -248,7 +260,7 @@ public class ClientCorruption {
                 if (ForgeRegistries.SOUND_EVENTS.containsKey(candidate)) { target = candidate; break; }
             }
         }
-        float pitch = Math.max(0.5F, s.getPitch() * (0.9F - 0.4F * Math.max(step, terrorDim ? 20 : 0) / 20.0F));
+        float pitch = Math.max(0.5F, s.getPitch() * (0.85F - 0.5F * Math.max(step, terrorDim ? 20 : 0) / 20.0F));
         event.setSound(new SimpleSoundInstance(target, src, s.getVolume(), pitch, RandomSource.create(), false, 0,
                 SoundInstance.Attenuation.LINEAR, s.getX(), s.getY(), s.getZ(), false));
     }

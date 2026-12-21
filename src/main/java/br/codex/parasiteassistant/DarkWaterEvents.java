@@ -28,7 +28,7 @@ public class DarkWaterEvents {
     @SubscribeEvent public static void playerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         ServerLevel level = player.serverLevel();
-        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        if (!CorruptionEvents.affects(level)) return;
         if (player.getServer().getTickCount() < 40) return;
         boolean survival = !player.isCreative() && !player.isSpectator();
 

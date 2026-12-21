@@ -126,7 +126,7 @@ public class CorruptedMobs {
     @SubscribeEvent public static void callHelp(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 40 != 7) return;
         for (net.minecraft.server.level.ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (player.isSpectator() || !player.isAlive() || player.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) continue;
+            if (player.isSpectator() || !player.isAlive() || !CorruptionEvents.affects(player.level())) continue;
             List<Mob> allies = player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(48.0D), CorruptedMobs::ally);
             boolean hunted = false;
             for (Mob m : allies) if (m.getTarget() instanceof Player) { hunted = true; break; }

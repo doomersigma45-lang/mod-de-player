@@ -221,6 +221,13 @@ public class StalkerEntity extends Monster {
         last = pos;
 
         if (target == null) { endGrab(); return; }
+        if (isInWater() && !grabbing) { // nada mais rápido que um barco (~0,9 bloco/tick), em linha reta até o alvo
+            Vec3 to = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(position());
+            double len = to.length();
+            if (len > 1.5D) setDeltaMovement(to.scale(Math.min(0.9D, len * 0.5D) / len));
+            else setDeltaMovement(getDeltaMovement().scale(0.5D));
+            setSwimming(true);
+        } else if (isSwimming() && !isInWater()) setSwimming(false);
         double dist = distanceTo(target);
         boolean see = getSensing().hasLineOfSight(target);
         grab(target, dist, see);
@@ -303,9 +310,15 @@ public class StalkerEntity extends Monster {
             }
             if (any) { breakCooldown = 2; speedCap = 0.2D; swing(InteractionHand.MAIN_HAND); return; }
         }
+        smartBreak(facing, target);
         if (!placesBlocks()) return;
+        boolean far = target.getY() > getY() + 2.5D && target.getY() < getY() + 7.0D;
+        if (target.getY() < getY() - 2.5D && horizontal <= 2.0D && onGround() && breakCooldown <= 0) { // alvo num buraco: cava para baixo
+            BlockPos under = feet.below();
+            if (breakableBlock(under)) { level().destroyBlock(under, false, this); breakCooldown = 3; swing(InteractionHand.MAIN_HAND); }
+        }
 
-        if (above && horizontal <= 1.5D) { // logo embaixo do jogador: sobe em coluna, parado
+        if (above && horizontal <= (far ? 2.5D : 1.5D)) { // logo embaixo do jogador: sobe em coluna, parado
             speedCap = 0.0D;
             Vec3 dm = getDeltaMovement();
             setDeltaMovement(0.0D, dm.y, 0.0D);
@@ -328,6 +341,24 @@ public class StalkerEntity extends Monster {
                     && target.getY() >= getY() - 1.5D) {
                 speedCap = 0.3D;
                 if (placeCooldown <= 0 && onGround()) place(floor);
+            }
+        }
+    }
+
+    /** Quebra portas, alçapões e vidros no caminho (com drops), como o ParasitePlayer do Netherite Supremo. */
+    private void smartBreak(Direction facing, LivingEntity target) {
+        if (breakCooldown > 0) return;
+        for (int i = 0; i <= 2; i++) {
+            for (int k = 0; k < 2; k++) {
+                BlockPos p = blockPosition().relative(facing, i).above(k);
+                BlockState st = level().getBlockState(p);
+                if (st.is(net.minecraft.tags.BlockTags.DOORS) || st.is(net.minecraft.tags.BlockTags.TRAPDOORS)
+                        || st.is(net.minecraftforge.common.Tags.Blocks.GLASS) || st.is(net.minecraftforge.common.Tags.Blocks.GLASS_PANES)) {
+                    level().destroyBlock(p, true, this);
+                    breakCooldown = 4;
+                    swing(InteractionHand.MAIN_HAND);
+                    return;
+                }
             }
         }
     }

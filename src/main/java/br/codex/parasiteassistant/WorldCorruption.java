@@ -23,7 +23,7 @@ public final class WorldCorruption {
 
     /** Converte blocos de uma chunk (no máximo {@code max} trocas). Retorna quantos blocos foram trocados. */
     public static int convert(ServerLevel level, LevelChunk chunk, boolean water, boolean revertWater, boolean land, boolean live, int max, int landMax) {
-        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return 0;
+        if (!CorruptionEvents.affects(level)) return 0;
         Predicate<BlockState> interesting = s -> (water && s.is(Blocks.WATER)) || (revertWater && s.is(ModFluids.DARK_BLOCK.get())) || (land && landMax > 0 && isLand(s));
         LevelChunkSection[] sections = chunk.getSections();
         int minSection = chunk.getMinSection();
