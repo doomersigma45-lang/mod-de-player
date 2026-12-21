@@ -48,6 +48,11 @@ public class CorruptionEvents {
         return level.dimension() == Level.OVERWORLD || level.dimension() == Level.NETHER || level.dimension() == Level.END;
     }
 
+    /** Passo enviado ao cliente: no modo terror o visual (névoa, cores invertidas, céu) já começa forte. */
+    public static int visual(int step) {
+        return terror ? Math.max(step, 10) : step;
+    }
+
     public static int step(StalkerWorld world) {
         return (int) Math.max(0, Math.min(20, world.corruption() * 20L / MAX));
     }
@@ -65,9 +70,10 @@ public class CorruptionEvents {
         if (next != c) world.setCorruption(next);
         int step = step(world);
         currentStep = step;
-        if (step != lastStep) {
-            lastStep = step;
-            ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), new CorruptionPacket(step));
+        int vis = visual(step);
+        if (vis != lastStep) {
+            lastStep = vis;
+            ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), new CorruptionPacket(vis));
         }
     }
 
@@ -100,7 +106,7 @@ public class CorruptionEvents {
 
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
-            int step = step(StalkerWorld.get(sp.serverLevel()));
+            int step = visual(step(StalkerWorld.get(sp.serverLevel())));
             ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> sp), new CorruptionPacket(step));
         }
     }
