@@ -106,7 +106,7 @@ A tecla **K** (configurável em Controles > Parasite Assistant) teletransporta o
 ## Instalar e compilar
 
 1. Use Minecraft 1.20.1 com Forge 47.4.28 e Java 17.
-2. Coloque `parasite-assistant-0.41.1.jar` na pasta `mods`.
+2. Coloque `parasite-assistant-0.42.0.jar` na pasta `mods`.
 3. O Netherite Supremo é opcional. Remova OptiFine se ele causar o erro `NoSuchMethodError` durante a inicialização do Forge.
 4. Para compilar o código, execute `gradlew.bat build`. O arquivo final fica em `build/libs`.
 
@@ -204,6 +204,9 @@ Créditos: CreepyPastaCraft (Rake), Stalker Overhaul (Unfortunate Development), 
 ### 0.39.2
 - Pegar equipamento do chão agora é checado a cada 1 s e não depende de o assistente estar "livre" (só de estar sem alvo, fora do terror e em pé). Pega na hora se estiver a até 2,5 blocos; se o item não for melhor que o que ele veste, ele avisa.
 - Ao ver armadura ou espada melhor caída, ele avisa e vai correndo pegar.
+
+### 0.42.0
+- Eventos novos no modo terror (overworld), inspirados em wonderland.jar, The Broken Script, Flywheel of Terror e Belowland: mensagens de "Null" escritas ao contrário, Null entra/sai do mundo, título piscando, pirâmide de tijolos que surge sozinha, animais e aldeões te encarando, barulhos sem origem e raio quando você quebra blocos perto da sua cama.
 
 ### 0.41.1
 - No modo terror a névoa, o céu cinza, o olho e as cores invertidas aparecem desde o início (antes só cresciam com a corrupção).
